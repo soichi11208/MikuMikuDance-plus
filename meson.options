@@ -1,0 +1,2 @@
+option('ffmpeg', type: 'feature', value: 'auto', description: 'Enable FFmpeg video decoding support (Linux)')
+option('win64_sysroot', type: 'string', value: 'third_party/win64/sysroot/ucrt64', description: 'Path to MSYS2 UCRT64 sysroot for Windows builds (auto-downloaded if missing on Linux; local MSYS2 is auto-detected on Windows)')

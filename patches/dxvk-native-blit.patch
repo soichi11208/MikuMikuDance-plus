@@ -1,0 +1,143 @@
+diff --git a/include/native/meson.build b/include/native/meson.build
+index ca49309..e32577a 100644
+--- a/include/native/meson.build
++++ b/include/native/meson.build
+@@ -12,6 +12,7 @@ install_subdir(
+ )
+ 
+ install_headers(
++  'wsi/native_d3d9.h',
+   'wsi/native_wsi.h',
+   'wsi/native_sdl3.h',
+   'wsi/native_sdl2.h',
+diff --git a/src/d3d9/d3d9.sym b/src/d3d9/d3d9.sym
+index bbfaee0..74ae2ea 100644
+--- a/src/d3d9/d3d9.sym
++++ b/src/d3d9/d3d9.sym
+@@ -1,6 +1,7 @@
+ {
+   global:
+     Direct3DCreate9;
++    D3D9NativeSetWindowBlitCallback;
+     Direct3DCreate9Ex;
+     D3DPERF_BeginEvent;
+     D3DPERF_EndEvent;
+diff --git a/src/d3d9/d3d9_swapchain.cpp b/src/d3d9/d3d9_swapchain.cpp
+index 4ec9313..96d2a0d 100644
+--- a/src/d3d9/d3d9_swapchain.cpp
++++ b/src/d3d9/d3d9_swapchain.cpp
+@@ -5,8 +5,63 @@
+ #include "d3d9_hud.h"
+ #include "d3d9_window.h"
+ 
++#ifndef _WIN32
++#include <wsi/native_d3d9.h>
++#include <atomic>
++namespace {
++  std::atomic<D3D9NativeWindowBlit> nativeWindowBlit { nullptr };
++}
++extern "C" DLLEXPORT void D3D9NativeSetWindowBlitCallback(D3D9NativeWindowBlit callback) {
++  nativeWindowBlit.store(callback, std::memory_order_release);
++}
++#endif
++
+ namespace dxvk {
+ 
++#ifndef _WIN32
++  /* Native counterpart of PresentImageGDI below. Keep frame finalization,
++   * backbuffer locking and failure behavior in DXVK; the registered host
++   * supplies only the destination window/DC copy otherwise provided by GDI. */
++  static HRESULT PresentImageNative(D3D9DeviceEx* device, D3D9Surface* backbuffer,
++      HWND window, const RECT& src, const RECT& dst, D3D9NativeWindowBlit blit) {
++    device->EndFrame(nullptr);
++    device->Flush();
++
++    D3DSURFACE_DESC desc;
++    HRESULT result = backbuffer->GetDesc(&desc);
++    if (FAILED(result)) return D3DERR_DEVICEREMOVED;
++    Com<IDirect3DSurface9> resolved;
++    IDirect3DSurface9* source = backbuffer;
++    if (desc.MultiSampleType != D3DMULTISAMPLE_NONE) {
++      // Vulkan cannot copy a multisampled image straight to a CPU buffer.
++      // Resolve the presentation image, preserving the application's MSAA.
++      result = device->CreateRenderTarget(desc.Width, desc.Height, desc.Format,
++          D3DMULTISAMPLE_NONE, 0, TRUE, &resolved, nullptr);
++      if (SUCCEEDED(result))
++        result = device->StretchRect(backbuffer, nullptr, resolved.ptr(), nullptr, D3DTEXF_NONE);
++      if (FAILED(result)) {
++        Logger::err("D3D9 native window blit: multisample resolve failed");
++        return D3DERR_DEVICEREMOVED;
++      }
++      source = resolved.ptr();
++    }
++    D3DLOCKED_RECT locked;
++    result = source->LockRect(&locked, nullptr, 0);
++    if (FAILED(result)) {
++      Logger::err("D3D9 native window blit: backbuffer LockRect failed");
++      return D3DERR_DEVICEREMOVED;
++    }
++    result = blit(window, locked.pBits, desc.Width, desc.Height, locked.Pitch,
++        desc.Format, &src, &dst);
++    HRESULT unlock = source->UnlockRect();
++    if (FAILED(result) || FAILED(unlock)) {
++      Logger::err("D3D9 native window blit: destination copy or UnlockRect failed");
++      return D3DERR_DEVICEREMOVED;
++    }
++    return D3D_OK;
++  }
++#endif
++
+   static uint16_t MapGammaControlPoint(float x) {
+     if (x < 0.0f) x = 0.0f;
+     if (x > 1.0f) x = 1.0f;
+@@ -184,6 +239,15 @@ namespace dxvk {
+     const bool useGDIFallback = m_partialCopy && !SwapWithFrontBuffer();
+     if (useGDIFallback)
+       return PresentImageGDI(m_window);
++#else
++    if (m_partialCopy && !SwapWithFrontBuffer()) {
++      if (auto blit = nativeWindowBlit.load(std::memory_order_acquire)) {
++        if (!std::exchange(m_warnedAboutGDIFallback, true))
++          Logger::warn("Using native host window blit for partial-copy presentation.");
++        return PresentImageNative(m_parent, m_backBuffers[0].ptr(), m_window,
++            m_srcRect, m_dstRect, blit);
++      }
++    }
+ #endif
+ 
+     try {
+@@ -196,6 +260,9 @@ namespace dxvk {
+ #ifdef _WIN32
+       return PresentImageGDI(m_window);
+ #else
++      if (auto blit = nativeWindowBlit.load(std::memory_order_acquire))
++        return PresentImageNative(m_parent, m_backBuffers[0].ptr(), m_window,
++            m_srcRect, m_dstRect, blit);
+       return D3DERR_DEVICEREMOVED;
+ #endif
+     }
+diff --git a/include/native/wsi/native_d3d9.h b/include/native/wsi/native_d3d9.h
+new file mode 100644
+--- /dev/null
++++ b/include/native/wsi/native_d3d9.h
+@@ -0,0 +1,20 @@
++/* Optional native host window blit for the existing D3D9 partial-copy path.
++ * This is a host API extension, not an application rendering implementation.
++ * The callback reads locked backbuffer pixels synchronously and must preserve
++ * all destination pixels outside dst. It must not re-enter the D3D9 device.
++ * Registration is process-wide. Keep callback code loaded while in use.
++ */
++#ifndef DXVK_D3D9_NATIVE_PRESENT_H
++#define DXVK_D3D9_NATIVE_PRESENT_H
++#include <d3d9.h>
++#ifdef __cplusplus
++extern "C" {
++#endif
++typedef HRESULT (*D3D9NativeWindowBlit)(HWND window, const void *pixels,
++    UINT width, UINT height, INT pitch, D3DFORMAT format,
++    const RECT *src, const RECT *dst);
++void D3D9NativeSetWindowBlitCallback(D3D9NativeWindowBlit callback);
++#ifdef __cplusplus
++}
++#endif
++#endif
