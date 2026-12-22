@@ -1,7 +1,6 @@
-# MikuMikuDance Multi-OS Port (`mmd_project`)
+# MikuMikuDance Plus
 
-MikuMikuDance (MMD) を Linux / Windows 両対応としてスタンドアロンビルドできるように整理・リファクタリングしたプロジェクトです。
-元の MMD コア処理を維持しつつ、プラットフォーム層をマルチ OS API（Vulkan / DirectX 9 / DXVK / FLTK 1.4 / SDL2 / FFmpeg / Cairo / Pango / pthread）へ移植しています。
+MikuMikuDance (MMD) を Linux / Windows 両対応としてプラットフォーム層をマルチ OS API (Vulkan / DirectX 9 / DXVK / FLTK 1.4 / SDL2 / FFmpeg / Cairo / Pango / pthread)へ移植。
 
 ## ディレクトリ構成
 
@@ -83,17 +82,4 @@ meson compile -C build-win64
 meson compile -C build --clean && meson compile -C build
 ```
 
-## 実行方法
-
-```bash
-# Linux (デフォルト: Native Vulkan 1.2+ / ダークモード)
-meson compile -C build run
-
-# Linux (DirectX 9 / DXVK モード)
-meson compile -C build run-dxvk
-
-# プロジェクトファイルを直接指定して起動
-./build/MikuMikuDance "UserFile/サンプル（きしめん).pmm"
-```
-
-起動後も上部メニューから **`レンダラー(R)`**（Vulkan / DirectX 9）および **`テーマ(T)`**（ダーク / ライト）をリアルタイムに切り替えられます。
+# 
