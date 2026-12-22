@@ -1,0 +1,108 @@
+#include "mmd_unit.h"
+
+uint64_t mmd_ui_002(int64_t app)
+{
+  tagRECT off;
+  LONG LVar1;
+  int val;
+  HWND pHVar3;
+  int i;
+  int nIDDlgItem;
+  int nIDDlgItem_00;
+
+  val = *(int *)(app + 0xa16e8);
+  nIDDlgItem_00 = 400;
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 400);
+  MoveWindow(pHVar3, val / 2 + -0x50, 0x15, 0x46, 0x18, 1);
+  val = *(int *)(app + 0xa16e8);
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x191);
+  MoveWindow(pHVar3, val / 2 + 10, 0x15, 0x46, 0x18, 1);
+  val = *(int *)(app + 0xa16e8);
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1a2);
+  MoveWindow(pHVar3, val / 2 + -0x31, 0x43, 0x14, 0x18, 1);
+  val = *(int *)(app + 0xa16e8);
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1a3);
+  MoveWindow(pHVar3, val / 2 + 0x1d, 0x43, 0x14, 0x18, 1);
+  val = *(int *)(app + 0xa16e8);
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x215);
+  MoveWindow(pHVar3, val / 2 + -0x4f, 0x45, 0x14, 0x16, 1);
+  val = *(int *)(app + 0xa16e8);
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x214);
+  MoveWindow(pHVar3, val / 2 + 0x3b, 0x45, 0x14, 0x16, 1);
+  val = *(int *)(app + 0xa16e8);
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1a1);
+  MoveWindow(pHVar3, val / 2 + -0x1b, 0x42, 0x36, 0x18, 1);
+  val = *(int *)(app + 0xa16e8);
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x22f);
+  MoveWindow(pHVar3, val + -0x1e, 0x45, 0x14, 0x16, 1);
+  nIDDlgItem = 0x22e;
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x22e);
+  MoveWindow(pHVar3, 0xf, 0x45, 0x14, 0x16, 1);
+  GetClientRect(*(HWND *)(app + 0xa16c8), &off);
+  val = *(int *)(app + 0xa16e8);
+  i = off.bottom + -0x19a;
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1ab);
+  MoveWindow(pHVar3, val + -0x13, 0xa2, 0x10, i, 1);
+  LVar1 = off.bottom;
+  val = *(int *)(app + 0xa16e8);
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1ac);
+  MoveWindow(pHVar3, 0x61, LVar1 + -0xf7, val + -0x74, 0x10, 1);
+  LVar1 = off.bottom;
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1ad);
+  MoveWindow(pHVar3, 8, LVar1 + -0xf7, 0x50, 0x12, 1);
+  LVar1 = off.bottom;
+  val = *(int *)(app + 0xa16e8) / 2;
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1a0);
+  MoveWindow(pHVar3, val + 0xf, LVar1 + -0xe0, 0x32, 0x12, 1);
+  LVar1 = off.bottom;
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1a7);
+  MoveWindow(pHVar3, val + 0x46, LVar1 + -0xe0, 0x32, 0x12, 1);
+  LVar1 = off.bottom;
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1a4);
+  MoveWindow(pHVar3, val + -0x77, LVar1 + -0xe0, 0x28, 0x12, 1);
+  LVar1 = off.bottom;
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1a5);
+  MoveWindow(pHVar3, val + -0x4c, LVar1 + -0xe0, 0x28, 0x12, 1);
+  LVar1 = off.bottom;
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1a6);
+  MoveWindow(pHVar3, val + -0x21, LVar1 + -0xe0, 0x28, 0x12, 1);
+  LVar1 = off.bottom;
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1a9);
+  MoveWindow(pHVar3, val - 3, LVar1 + -0xc9, 0x32, 0xe, 1);
+  LVar1 = off.bottom;
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1aa);
+  MoveWindow(pHVar3, val + 0x45, LVar1 + -0xc9, 0x32, 0xe, 1);
+  LVar1 = off.bottom;
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1b2);
+  MoveWindow(pHVar3, val + -0x76, LVar1 + -0xc1, 100, 400, 1);
+  LVar1 = off.bottom;
+  i = 0x19f;
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x19f);
+  MoveWindow(pHVar3, val - 4, LVar1 + -0xb5, 0x3c, 0x12, 1);
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1a8);
+  MoveWindow(pHVar3, val + 0x3c, off.bottom + -0xb5, 0x3c, 0x12, 1);
+  do {
+    pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), nIDDlgItem_00);
+    ShowWindow(pHVar3, 0);
+    ShowWindow(pHVar3, 5);
+    nIDDlgItem_00++;
+  } while (nIDDlgItem_00 < 0x192);
+  do {
+    pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), i);
+    ShowWindow(pHVar3, 0);
+    ShowWindow(pHVar3, 5);
+    i++;
+  } while (i < 0x1ab);
+  do {
+    pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), nIDDlgItem);
+    ShowWindow(pHVar3, 0);
+    ShowWindow(pHVar3, 5);
+    nIDDlgItem++;
+  } while (nIDDlgItem < 0x230);
+  pHVar3 = GetDlgItem(*(HWND *)(app + 0xa16c8), 0x1b2);
+  ShowWindow(pHVar3, 0);
+  ShowWindow(pHVar3, 5);
+  mmd_ui_007(app);
+  mmd_ui_003(app);
+  return;
+}

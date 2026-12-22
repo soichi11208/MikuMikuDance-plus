@@ -1,0 +1,668 @@
+#include "mmd_unit.h"
+
+#include "mmd_vcomp_native.h"
+
+void mmd_skinning_worker_sdef(int64_t *mmd_abi_arg_0, int64_t *mmd_abi_arg_1, float *mmd_abi_arg_2, char *mmd_abi_arg_3, int64_t a4 )
+{
+  unsigned char mmd_stack_frame[0x468] __attribute__((aligned(16)));
+  float fx;
+  float fy;
+  int val;
+  float fz;
+  float fw;
+  float fs;
+  float ft;
+  float f0;
+  float f1;
+  float f2;
+  float f3;
+  float f4;
+  float f5;
+  int count;
+  float f6;
+  float f7;
+  float f8;
+  float f9;
+  float f10;
+  float * fv;
+  void *a0 = (void *)mmd_abi_arg_0;
+  void *a1 = (void *)mmd_abi_arg_1;
+  void *a2 = (void *)mmd_abi_arg_2;
+  void *a3 = (void *)mmd_abi_arg_3;
+
+  unsigned int mmd_loop_first, mmd_loop_last;
+  uint64_t *ptr;
+  char flag;
+  int64_t off;
+  bool ok;
+  uint32_t *node;
+  int ret;
+  int64_t addr;
+  int64_t v;
+  int64_t v0;
+  int64_t v1;
+  int64_t v2;
+  float f11;
+  float f12;
+  float f13;
+  float f14;
+  float f15;
+  float f16;
+  float f17;
+  float f18;
+  float f19;
+  float f20;
+  float f21;
+  float f22;
+  float f23;
+  float f24;
+  float f25;
+  float f26;
+  float f27;
+  float f28;
+  float f29;
+  float f30;
+#define s_val0 (*((uint64_t *)(mmd_stack_frame + 0x80)))
+#define s_val1 (*((uint64_t *)(mmd_stack_frame + 0x88)))
+#define s_val2 (*((uint64_t *)(mmd_stack_frame + 0x90)))
+#define s_val3 (*((uint64_t *)(mmd_stack_frame + 0x98)))
+#define s_val4 (*((uint64_t *)(mmd_stack_frame + 0xa0)))
+#define s_val5 (*((uint64_t *)(mmd_stack_frame + 0xa8)))
+#define s_val6 (*((uint64_t *)(mmd_stack_frame + 0xb0)))
+#define s_val7 (*((uint64_t *)(mmd_stack_frame + 0xb8)))
+#define s_val8 (*((uint64_t *)(mmd_stack_frame + 0xc0)))
+#define s_val9 (*((uint64_t *)(mmd_stack_frame + 0xd0)))
+#define s_val10 (*((uint64_t *)(mmd_stack_frame + 0xd8)))
+#define s_val11 (*((uint64_t *)(mmd_stack_frame + 0xe0)))
+#define s_val12 (*((uint64_t *)(mmd_stack_frame + 0xe8)))
+#define s_val13 (*((uint64_t *)(mmd_stack_frame + 0xf0)))
+#define s_val14 (*((uint64_t *)(mmd_stack_frame + 0xf8)))
+#define s_val15 (*((uint64_t *)(mmd_stack_frame + 0x100)))
+#define s_val16 (*((uint64_t *)(mmd_stack_frame + 0x108)))
+#define s_val17 (*((uint64_t *)(mmd_stack_frame + 0x110)))
+#define s_val18 (*((uint64_t *)(mmd_stack_frame + 0x118)))
+#define s_val19 (*((uint64_t *)(mmd_stack_frame + 0x120)))
+#define s_val20 (*((uint64_t *)(mmd_stack_frame + 0x128)))
+#define s_val21 (*((uint64_t *)(mmd_stack_frame + 0x130)))
+#define s_val22 (*((uint64_t *)(mmd_stack_frame + 0x138)))
+#define s_val23 (*((uint64_t *)(mmd_stack_frame + 0x140)))
+#define s_val24 (*((uint64_t *)(mmd_stack_frame + 0x148)))
+#define s_val25 (*((uint64_t *)(mmd_stack_frame + 0x150)))
+#define s_val26 (*((uint64_t *)(mmd_stack_frame + 0x158)))
+#define s_val27 (*((uint64_t *)(mmd_stack_frame + 0x160)))
+#define s_val28 (*((uint64_t *)(mmd_stack_frame + 0x168)))
+#define s_val29 (*((uint64_t *)(mmd_stack_frame + 0x170)))
+#define s_val30 (*((uint64_t *)(mmd_stack_frame + 0x178)))
+#define s_val31 (*((uint64_t *)(mmd_stack_frame + 0x180)))
+#define s_val32 (*((uint64_t *)(mmd_stack_frame + 0x188)))
+#define s_val33 (*((uint64_t *)(mmd_stack_frame + 0x190)))
+#define s_val34 (*((uint64_t *)(mmd_stack_frame + 0x198)))
+#define s_val35 (*((uint64_t *)(mmd_stack_frame + 0x1a0)))
+#define s_val36 (*((uint64_t *)(mmd_stack_frame + 0x1a8)))
+#define s_val37 (*((uint64_t *)(mmd_stack_frame + 0x1b0)))
+#define s_val38 (*((uint64_t *)(mmd_stack_frame + 0x1b8)))
+#define s_val39 (*((uint64_t *)(mmd_stack_frame + 0x1c0)))
+#define s_val40 (*((uint64_t *)(mmd_stack_frame + 0x1c8)))
+#define s_val41 (*((uint32_t *)(mmd_stack_frame + 0x1d0)))
+#define s_val42 (*((uint32_t *)(mmd_stack_frame + 0x1d4)))
+#define s_val43 (*((uint32_t *)(mmd_stack_frame + 0x1d8)))
+#define s_val44 (*((uint32_t *)(mmd_stack_frame + 0x1dc)))
+#define s_val45 (*((uint64_t *)(mmd_stack_frame + 0x1e0)))
+#define s_val46 (*((uint64_t *)(mmd_stack_frame + 0x1e8)))
+#define s_val47 (*((uint64_t *)(mmd_stack_frame + 0x1f0)))
+#define s_val48 (*((uint64_t *)(mmd_stack_frame + 0x1f8)))
+#define s_val49 (*((uint64_t *)(mmd_stack_frame + 0x200)))
+#define s_val50 (*((uint64_t *)(mmd_stack_frame + 0x208)))
+#define s_val51 (*((uint64_t *)(mmd_stack_frame + 0x210)))
+#define s_val52 (*((uint64_t *)(mmd_stack_frame + 0x218)))
+#define s_val53 (*((uint64_t *)(mmd_stack_frame + 0x220)))
+#define s_val54 (*((uint64_t *)(mmd_stack_frame + 0x228)))
+#define s_val55 (*((uint64_t *)(mmd_stack_frame + 0x230)))
+#define s_val56 (*((uint64_t *)(mmd_stack_frame + 0x238)))
+#define s_val57 (*((uint64_t *)(mmd_stack_frame + 0x240)))
+#define s_val58 (*((uint64_t *)(mmd_stack_frame + 0x248)))
+#define s_val59 (*((uint64_t *)(mmd_stack_frame + 0x250)))
+#define s_val60 (*((uint64_t *)(mmd_stack_frame + 0x258)))
+#define s_ptr0 (*((char * *)(mmd_stack_frame + 0x260)))
+#define s_val61 (*((uint64_t *)(mmd_stack_frame + 0x270)))
+#define s_val62 (*((uint64_t *)(mmd_stack_frame + 0x278)))
+#define s_val63 (*((uint64_t *)(mmd_stack_frame + 0x280)))
+#define s_val64 (*((uint64_t *)(mmd_stack_frame + 0x288)))
+#define s_val65 (*((uint64_t *)(mmd_stack_frame + 0x290)))
+#define s_val66 (*((uint64_t *)(mmd_stack_frame + 0x298)))
+#define s_val67 (*((uint64_t *)(mmd_stack_frame + 0x2a0)))
+#define s_val68 (*((uint64_t *)(mmd_stack_frame + 0x2a8)))
+#define s_val69 (*((mm8 *)(mmd_stack_frame + 0x2b0)))
+#define s_val70 (*((uint64_t *)(mmd_stack_frame + 0x2c0)))
+#define s_val71 (*((uint64_t *)(mmd_stack_frame + 0x2c8)))
+#define s_val72 (*((uint64_t *)(mmd_stack_frame + 0x2d0)))
+#define s_val73 (*((uint64_t *)(mmd_stack_frame + 0x2d8)))
+#define s_val74 (*((uint64_t *)(mmd_stack_frame + 0x2e0)))
+#define s_val75 (*((uint64_t *)(mmd_stack_frame + 0x2e8)))
+#define s_val76 (*((uint64_t *)(mmd_stack_frame + 0x2f0)))
+#define s_val77 (*((uint64_t *)(mmd_stack_frame + 0x2f8)))
+#define s_val78 (*((uint64_t *)(mmd_stack_frame + 0x300)))
+#define s_val79 (*((uint64_t *)(mmd_stack_frame + 0x308)))
+#define s_val80 (*((uint64_t *)(mmd_stack_frame + 0x310)))
+#define s_val81 (*((uint64_t *)(mmd_stack_frame + 0x318)))
+#define s_val82 (*((uint64_t *)(mmd_stack_frame + 0x320)))
+#define s_val83 (*((uint64_t *)(mmd_stack_frame + 0x328)))
+#define s_val84 (*((uint64_t *)(mmd_stack_frame + 0x330)))
+#define s_val85 (*((uint64_t *)(mmd_stack_frame + 0x338)))
+#define s_f0 (*((float *)(mmd_stack_frame + 0x340)))
+#define s_f1 (*((float *)(mmd_stack_frame + 0x344)))
+#define s_f2 (*((float *)(mmd_stack_frame + 0x348)))
+#define s_f3 (*((float *)(mmd_stack_frame + 0x350)))
+#define s_f4 (*((float *)(mmd_stack_frame + 0x354)))
+#define s_f5 (*((float *)(mmd_stack_frame + 0x358)))
+#define s_f6 (*((float *)(mmd_stack_frame + 0x360)))
+#define s_f7 (*((float *)(mmd_stack_frame + 0x364)))
+#define s_f8 (*((float *)(mmd_stack_frame + 0x368)))
+
+  if (0 < *(int *)(a4 + 8)) {
+    fv = a2;
+    s_ptr0 = a3;
+    mmd_vcomp_for_static_simple_init(0, *(int *)(a4 + 8) - 1, 1, 1, &mmd_loop_first, &mmd_loop_last);
+    v0 = (int64_t)(int)mmd_loop_first;
+    if ((int)mmd_loop_first <= (int)mmd_loop_last) {
+      v = v0 * 0xbc;
+      v2 = v0 * 0x28;
+      v1 = v0 << 4;
+      v0 = v0 * 0x30;
+      s_val8 = (uint64_t)(((int)mmd_loop_last - (int)mmd_loop_first) + 1);
+      do {
+        flag = *(char *)(a4 + 0x3ca6);
+        if ((flag == '\x02') && (*(char *)(*(int64_t *)(a4 + 0x2768) + 0x60 + v) == '\x01')) {
+          ok = true;
+        } else {
+          ok = false;
+        }
+        if (flag == '\x02' && !ok) {
+          off = *(int64_t *)(a4 + 0x2768);
+          flag = *(char *)(v + 0x60 + off);
+          if (flag == '\0') {
+            ret = *(int *)(v + 100 + off);
+            fs = *(float *)(v + 0x10 + off);
+            fz = *(float *)(v + 0x14 + off);
+            f23 = *(float *)(v + off);
+            f11 = *(float *)(v + 4 + off);
+            f12 = *(float *)(v + 8 + off);
+            f13 = *(float *)(v + 0xc + off);
+            if (ret < 0) {
+              memset(&s_val53, 0, 0x40);
+            } else {
+              off = *(int64_t *)(a4 + 0x2748);
+              addr = (int64_t)ret * 0x270;
+              ptr = (uint64_t *)(addr + 0x3c + off);
+              s_val53 = *ptr;
+              s_val54 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x4c + off);
+              s_val55 = *ptr;
+              s_val56 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x5c + off);
+              s_val57 = *ptr;
+              s_val58 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x6c + off);
+              s_val59 = *ptr;
+              s_val60 = ptr[1];
+            }
+            *(float *)(v0 + *(int64_t *)a1) =
+                 mmd_float_from_bits((uint32_t)s_val53) * f23 + mmd_float_from_bits((uint32_t)s_val55) * f11 +
+                 mmd_float_from_bits((uint32_t)s_val57) * f12 + mmd_float_from_bits((uint32_t)s_val59);
+            *(float *)(v0 + 4 + *(int64_t *)a1) =
+                 mmd_float_from_bits((uint32_t)(s_val53 >> 32)) * f23 + mmd_float_from_bits((uint32_t)(s_val55 >> 32)) * f11 + mmd_float_from_bits((uint32_t)(s_val57 >> 32)) * f12 +
+                 mmd_float_from_bits((uint32_t)(s_val59 >> 32));
+            *(float *)(v0 + 8 + *(int64_t *)a1) =
+                 mmd_float_from_bits((uint32_t)s_val54) * f23 + mmd_float_from_bits((uint32_t)s_val56) * f11 +
+                 mmd_float_from_bits((uint32_t)s_val58) * f12 + mmd_float_from_bits((uint32_t)s_val60);
+            *(float *)(v0 + 0xc + *(int64_t *)a1) =
+                 mmd_float_from_bits((uint32_t)s_val53) * f13 + mmd_float_from_bits((uint32_t)s_val55) * fs +
+                 mmd_float_from_bits((uint32_t)s_val57) * fz;
+            *(float *)(v0 + 0x10 + *(int64_t *)a1) =
+                 mmd_float_from_bits((uint32_t)(s_val53 >> 32)) * f13 + mmd_float_from_bits((uint32_t)(s_val55 >> 32)) * fs +
+                 mmd_float_from_bits((uint32_t)(s_val57 >> 32)) * fz;
+            *(float *)(v0 + 0x14 + *(int64_t *)a1) =
+                 mmd_float_from_bits((uint32_t)s_val54) * f13 + mmd_float_from_bits((uint32_t)s_val56) * fs +
+                 mmd_float_from_bits((uint32_t)s_val58) * fz;
+          } else if (flag == '\x02') {
+            f23 = *(float *)(v + 0x74 + off);
+            f11 = *(float *)(v + 0x78 + off);
+            f12 = *(float *)(v + 0x7c + off);
+            fs = *(float *)(v + 0x68 + off);
+            fw = *(float *)(v + 0x6c + off);
+            count = *(int *)(v + 0x70 + off);
+            ft = *(float *)(v + 0xc + off);
+            f13 = *(float *)(v + 0x80 + off);
+            f14 = *(float *)(v + off);
+            ret = *(int *)(v + 100 + off);
+            f29 = *(float *)(v + 4 + off);
+            f15 = *(float *)(v + 8 + off);
+            f16 = *(float *)(v + 0x10 + off);
+            f17 = *(float *)(v + 0x14 + off);
+            fz = f15;
+            f9 = f29;
+            f10 = f14;
+            if (ret < 0) {
+              memset(&s_val0, 0, 0x40);
+            } else {
+              off = *(int64_t *)(a4 + 0x2748);
+              addr = (int64_t)ret * 0x270;
+              ptr = (uint64_t *)(addr + 0x3c + off);
+              s_val0 = *ptr;
+              s_val1 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x4c + off);
+              s_val2 = *ptr;
+              s_val3 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x5c + off);
+              s_val4 = *ptr;
+              s_val5 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x6c + off);
+              s_val6 = *ptr;
+              s_val7 = ptr[1];
+            }
+            if ((int)fs < 0) {
+              memset(&s_val9, 0, 0x40);
+            } else {
+              off = *(int64_t *)(a4 + 0x2748);
+              addr = (int64_t)(int)fs * 0x270;
+              ptr = (uint64_t *)(addr + 0x3c + off);
+              s_val9 = *ptr;
+              s_val10 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x4c + off);
+              s_val11 = *ptr;
+              s_val12 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x5c + off);
+              s_val13 = *ptr;
+              s_val14 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x6c + off);
+              s_val15 = *ptr;
+              s_val16 = ptr[1];
+            }
+            if ((int)fw < 0) {
+              memset(&s_val17, 0, 0x40);
+            } else {
+              off = *(int64_t *)(a4 + 0x2748);
+              addr = (int64_t)(int)fw * 0x270;
+              ptr = (uint64_t *)(addr + 0x3c + off);
+              s_val17 = *ptr;
+              s_val18 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x4c + off);
+              s_val19 = *ptr;
+              s_val20 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x5c + off);
+              s_val21 = *ptr;
+              s_val22 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x6c + off);
+              s_val23 = *ptr;
+              s_val24 = ptr[1];
+            }
+            if (count < 0) {
+              memset(&s_val33, 0, 0x40);
+            } else {
+              off = *(int64_t *)(a4 + 0x2748);
+              addr = (int64_t)count * 0x270;
+              ptr = (uint64_t *)(addr + 0x3c + off);
+              s_val33 = *ptr;
+              s_val34 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x4c + off);
+              s_val35 = *ptr;
+              s_val36 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x5c + off);
+              s_val37 = *ptr;
+              s_val38 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x6c + off);
+              s_val39 = *ptr;
+              s_val40 = ptr[1];
+            }
+            *(float *)(v0 + *(int64_t *)a1) =
+                 (mmd_float_from_bits((uint32_t)s_val9) * f14 + mmd_float_from_bits((uint32_t)s_val11) * f29 +
+                  mmd_float_from_bits((uint32_t)s_val13) * f15 + mmd_float_from_bits((uint32_t)s_val15)) * f11 +
+                 (mmd_float_from_bits((uint32_t)s_val0) * f14 + mmd_float_from_bits((uint32_t)s_val2) * f29 +
+                  mmd_float_from_bits((uint32_t)s_val4) * f15 + mmd_float_from_bits((uint32_t)s_val6)) * f23 +
+                 (mmd_float_from_bits((uint32_t)s_val17) * f14 + mmd_float_from_bits((uint32_t)s_val19) * f29 +
+                  mmd_float_from_bits((uint32_t)s_val21) * f15 + mmd_float_from_bits((uint32_t)s_val23)) * f12 +
+                 (mmd_float_from_bits((uint32_t)s_val33) * f14 + mmd_float_from_bits((uint32_t)s_val35) * f29 +
+                  mmd_float_from_bits((uint32_t)s_val37) * f15 + mmd_float_from_bits((uint32_t)s_val39)) * f13;
+            *(float *)(v0 + 4 + *(int64_t *)a1) =
+                 (mmd_float_from_bits((uint32_t)(s_val0 >> 32)) * f14 + mmd_float_from_bits((uint32_t)(s_val2 >> 32)) * f29 + mmd_float_from_bits((uint32_t)(s_val4 >> 32)) * f15
+                 + mmd_float_from_bits((uint32_t)(s_val6 >> 32))) * f23 +
+                 (mmd_float_from_bits((uint32_t)(s_val9 >> 32)) * f14 + mmd_float_from_bits((uint32_t)(s_val11 >> 32)) * f29 + mmd_float_from_bits((uint32_t)(s_val13 >> 32)) * f15
+                 + mmd_float_from_bits((uint32_t)(s_val15 >> 32))) * f11 +
+                 (mmd_float_from_bits((uint32_t)(s_val17 >> 32)) * f14 + mmd_float_from_bits((uint32_t)(s_val19 >> 32)) * f29 + mmd_float_from_bits((uint32_t)(s_val21 >> 32)) * f15
+                 + mmd_float_from_bits((uint32_t)(s_val23 >> 32))) * f12 +
+                 (mmd_float_from_bits((uint32_t)(s_val33 >> 32)) * f14 + mmd_float_from_bits((uint32_t)(s_val35 >> 32)) * f29 + mmd_float_from_bits((uint32_t)(s_val37 >> 32)) * f15
+                 + mmd_float_from_bits((uint32_t)(s_val39 >> 32))) * f13;
+            *(float *)(v0 + 8 + *(int64_t *)a1) =
+                 (mmd_float_from_bits((uint32_t)s_val1) * f14 + mmd_float_from_bits((uint32_t)s_val3) * f29 +
+                  mmd_float_from_bits((uint32_t)s_val5) * f15 + mmd_float_from_bits((uint32_t)s_val7)) * f23 +
+                 (mmd_float_from_bits((uint32_t)s_val10) * f14 + mmd_float_from_bits((uint32_t)s_val12) * f29 +
+                  mmd_float_from_bits((uint32_t)s_val14) * f15 + mmd_float_from_bits((uint32_t)s_val16)) * f11 +
+                 (mmd_float_from_bits((uint32_t)s_val18) * f14 + mmd_float_from_bits((uint32_t)s_val20) * f29 +
+                  mmd_float_from_bits((uint32_t)s_val22) * fz + mmd_float_from_bits((uint32_t)s_val24)) * f12 +
+                 (mmd_float_from_bits((uint32_t)s_val34) * f10 + mmd_float_from_bits((uint32_t)s_val36) * f9 +
+                  mmd_float_from_bits((uint32_t)s_val38) * fz + mmd_float_from_bits((uint32_t)s_val40)) * f13;
+            *(float *)(v0 + 0xc + *(int64_t *)a1) =
+                 (mmd_float_from_bits((uint32_t)s_val0) * ft + mmd_float_from_bits((uint32_t)s_val2) * f16 +
+                 mmd_float_from_bits((uint32_t)s_val4) * f17) * f23 +
+                 (mmd_float_from_bits((uint32_t)s_val9) * ft + mmd_float_from_bits((uint32_t)s_val11) * f16 +
+                 mmd_float_from_bits((uint32_t)s_val13) * f17) * f11 +
+                 (mmd_float_from_bits((uint32_t)s_val17) * ft + mmd_float_from_bits((uint32_t)s_val19) * f16 +
+                 mmd_float_from_bits((uint32_t)s_val21) * f17) * f12 +
+                 (mmd_float_from_bits((uint32_t)s_val33) * ft + mmd_float_from_bits((uint32_t)s_val35) * f16 +
+                 mmd_float_from_bits((uint32_t)s_val37) * f17) * f13;
+            *(float *)(v0 + 0x10 + *(int64_t *)a1) =
+                 (mmd_float_from_bits((uint32_t)(s_val0 >> 32)) * ft + mmd_float_from_bits((uint32_t)(s_val2 >> 32)) * f16 +
+                 mmd_float_from_bits((uint32_t)(s_val4 >> 32)) * f17) * f23 +
+                 (mmd_float_from_bits((uint32_t)(s_val9 >> 32)) * ft + mmd_float_from_bits((uint32_t)(s_val11 >> 32)) * f16 +
+                 mmd_float_from_bits((uint32_t)(s_val13 >> 32)) * f17) * f11 +
+                 (mmd_float_from_bits((uint32_t)(s_val17 >> 32)) * ft + mmd_float_from_bits((uint32_t)(s_val19 >> 32)) * f16 +
+                 mmd_float_from_bits((uint32_t)(s_val21 >> 32)) * f17) * f12 +
+                 (mmd_float_from_bits((uint32_t)(s_val33 >> 32)) * ft + mmd_float_from_bits((uint32_t)(s_val35 >> 32)) * f16 +
+                 mmd_float_from_bits((uint32_t)(s_val37 >> 32)) * f17) * f13;
+            *(float *)(v0 + 0x14 + *(int64_t *)a1) =
+                 (mmd_float_from_bits((uint32_t)s_val1) * ft + mmd_float_from_bits((uint32_t)s_val3) * f16 +
+                 mmd_float_from_bits((uint32_t)s_val5) * f17) * f23 +
+                 (mmd_float_from_bits((uint32_t)s_val10) * ft + mmd_float_from_bits((uint32_t)s_val12) * f16 +
+                 mmd_float_from_bits((uint32_t)s_val14) * f17) * f11 +
+                 (mmd_float_from_bits((uint32_t)s_val18) * ft + mmd_float_from_bits((uint32_t)s_val20) * f16 +
+                 mmd_float_from_bits((uint32_t)s_val22) * f17) * f12 +
+                 (mmd_float_from_bits((uint32_t)s_val34) * ft + mmd_float_from_bits((uint32_t)s_val36) * f16 +
+                 mmd_float_from_bits((uint32_t)s_val38) * f17) * f13;
+          } else if (flag == '\x03') {
+            f3 = *(float *)(v + 0x84 + off);
+            f4 = *(float *)(v + 0x88 + off);
+            f5 = *(float *)(v + 0x8c + off);
+            f6 = *(float *)(v + 0x90 + off);
+            f7 = *(float *)(v + 0x94 + off);
+            f8 = *(float *)(v + 0x98 + off);
+            f0 = *(float *)(v + 0x9c + off);
+            f1 = *(float *)(v + 0xa0 + off);
+            f2 = *(float *)(v + 0xa4 + off);
+            ret = *(int *)(v + 100 + off);
+            ft = *(float *)(v + 0x68 + off);
+            f23 = *(float *)(v + 0x74 + off);
+            f11 = 1.0 - f23;
+            if (ret < 0) {
+              memset(&s_val70, 0, 0x40);
+            } else {
+              off = *(int64_t *)(a4 + 0x2748);
+              addr = (int64_t)ret * 0x270;
+              ptr = (uint64_t *)(addr + 0x3c + off);
+              s_val70 = *ptr;
+              s_val71 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x4c + off);
+              s_val72 = *ptr;
+              s_val73 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x5c + off);
+              s_val74 = *ptr;
+              s_val75 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x6c + off);
+              s_val76 = *ptr;
+              s_val77 = ptr[1];
+            }
+            if ((int)ft < 0) {
+              memset(&s_val78, 0, 0x40);
+            } else {
+              off = *(int64_t *)(a4 + 0x2748);
+              addr = (int64_t)(int)ft * 0x270;
+              ptr = (uint64_t *)(addr + 0x3c + off);
+              s_val78 = *ptr;
+              s_val79 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x4c + off);
+              s_val80 = *ptr;
+              s_val81 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x5c + off);
+              s_val82 = *ptr;
+              s_val83 = ptr[1];
+              ptr = (uint64_t *)(addr + 0x6c + off);
+              s_val84 = *ptr;
+              s_val85 = ptr[1];
+            }
+            f12 = mmd_float_from_bits((uint32_t)(s_val72 >> 32)) * f7;
+            f15 = mmd_float_from_bits((uint32_t)(s_val74 >> 32)) * f8;
+            f19 = mmd_float_from_bits((uint32_t)(s_val70 >> 32)) * f6;
+            f13 = mmd_float_from_bits((uint32_t)s_val73) * f7;
+            f16 = mmd_float_from_bits((uint32_t)s_val75) * f8;
+            f20 = mmd_float_from_bits((uint32_t)s_val71) * f6;
+            f24 = mmd_float_from_bits((uint32_t)(s_val78 >> 32)) * f0;
+            f21 = mmd_float_from_bits((uint32_t)s_val79) * f0;
+            f14 = mmd_float_from_bits((uint32_t)(s_val80 >> 32)) * f1;
+            f17 = mmd_float_from_bits((uint32_t)(s_val82 >> 32)) * f2;
+            f29 = mmd_float_from_bits((uint32_t)s_val81) * f1;
+            f18 = mmd_float_from_bits((uint32_t)s_val83) * f2;
+            off = *(int64_t *)(a4 + 0x2768);
+            ft = (mmd_float_from_bits((uint32_t)s_val78) * f3 + mmd_float_from_bits((uint32_t)s_val80) * f4 +
+                          mmd_float_from_bits((uint32_t)s_val82) * f5 + mmd_float_from_bits((uint32_t)s_val84)) * f11 +
+                         (mmd_float_from_bits((uint32_t)s_val70) * f3 + mmd_float_from_bits((uint32_t)s_val72) * f4 +
+                          mmd_float_from_bits((uint32_t)s_val74) * f5 + mmd_float_from_bits((uint32_t)s_val76)) * f23;
+            f30 = (mmd_float_from_bits((uint32_t)s_val70) * f6 + mmd_float_from_bits((uint32_t)s_val72) * f7 +
+                     mmd_float_from_bits((uint32_t)s_val74) * f8) * f23 +
+                     (mmd_float_from_bits((uint32_t)s_val78) * f0 + mmd_float_from_bits((uint32_t)s_val80) * f1 +
+                     mmd_float_from_bits((uint32_t)s_val82) * f2) * f11 + ft + ft;
+            f26 = (mmd_float_from_bits((uint32_t)(s_val78 >> 32)) * f3 + mmd_float_from_bits((uint32_t)(s_val80 >> 32)) * f4 +
+                      mmd_float_from_bits((uint32_t)(s_val82 >> 32)) * f5 + mmd_float_from_bits((uint32_t)(s_val84 >> 32))) * f11 +
+                     (mmd_float_from_bits((uint32_t)(s_val70 >> 32)) * f3 + mmd_float_from_bits((uint32_t)(s_val72 >> 32)) * f4 +
+                      mmd_float_from_bits((uint32_t)(s_val74 >> 32)) * f5 + mmd_float_from_bits((uint32_t)(s_val76 >> 32))) * f23;
+            f25 = *(float *)(v + 4 + off) - f4;
+            f22 = (mmd_float_from_bits((uint32_t)s_val79) * f3 + mmd_float_from_bits((uint32_t)s_val81) * f4 +
+                      mmd_float_from_bits((uint32_t)s_val83) * f5 + mmd_float_from_bits((uint32_t)s_val85)) * f11 +
+                     (mmd_float_from_bits((uint32_t)s_val71) * f3 + mmd_float_from_bits((uint32_t)s_val73) * f4 +
+                      mmd_float_from_bits((uint32_t)s_val75) * f5 + mmd_float_from_bits((uint32_t)s_val77)) * f23;
+            f27 = *(float *)(v + off) - f3;
+            f28 = *(float *)(v + 8 + off) - f5;
+            mmd_D3DXQuaternionRotationMatrix(&s_val63, &s_val70);
+            mmd_D3DXQuaternionRotationMatrix(&s_val67, &s_val78);
+            s_val61 = s_val67;
+            s_val62 = s_val68;
+            s_val65 = s_val63;
+            s_val66 = s_val64;
+            node = mmd_model_021(&s_val69, &s_val65, &s_val61, f11);
+            s_val41 = *node;
+            s_val42 = node[1];
+            s_val43 = node[2];
+            s_val44 = node[3];
+            mmd_D3DXMatrixRotationQuaternion(&s_f0, &s_val41);
+            *(float *)(v0 + *(int64_t *)a1) =
+                 s_f0 * f27 + s_f3 * f25 + s_f6 * f28 + f30 * 0.5;
+            *(float *)(v0 + 4 + *(int64_t *)a1) =
+                 s_f1 * f27 + s_f4 * f25 + s_f7 * f28 +
+                 ((f19 + f12 + f15) * f23 + (f24 + f14 + f17) * f11 + f26
+                 + f26) * 0.5;
+            *(float *)(v0 + 8 + *(int64_t *)a1) =
+                 s_f2 * f27 + s_f5 * f25 + s_f8 * f28 +
+                 ((f20 + f13 + f16) * f23 + (f21 + f29 + f18) * f11 + f22
+                 + f22) * 0.5;
+            off = *(int64_t *)(a4 + 0x2768);
+            *(float *)(v0 + 0xc + *(int64_t *)a1) =
+                 s_f0 * *(float *)(v + 0xc + off) +
+                 s_f3 * *(float *)(v + 0x10 + off) +
+                 s_f6 * *(float *)(v + 0x14 + off);
+            off = *(int64_t *)(a4 + 0x2768);
+            *(float *)(v0 + 0x10 + *(int64_t *)a1) =
+                 s_f1 * *(float *)(v + 0xc + off) +
+                 s_f4 * *(float *)(v + 0x10 + off) +
+                 s_f7 * *(float *)(v + 0x14 + off);
+            off = *(int64_t *)(a4 + 0x2768);
+            *(float *)(v0 + 0x14 + *(int64_t *)a1) =
+                 s_f2 * *(float *)(v + 0xc + off) +
+                 s_f5 * *(float *)(v + 0x10 + off) +
+                 s_f8 * *(float *)(v + 0x14 + off);
+          }
+        } else {
+          if (flag == '\x02') {
+            off = *(int64_t *)(a4 + 0x2768);
+            fy = *(float *)(off + 0xc + v);
+            val = *(int *)(off + 0x68 + v);
+            f23 = *(float *)(off + 0x74 + v);
+            ret = *(int *)(off + 100 + v);
+            f11 = *(float *)(off + v);
+            f12 = *(float *)(off + 4 + v);
+            f13 = *(float *)(off + 8 + v);
+            fx = *(float *)(off + 0x10 + v);
+            f14 = *(float *)(off + 0x14 + v);
+          } else {
+            off = *(int64_t *)(a4 + 0x2760);
+            fy = *(float *)(off + 0xc + v2);
+            ret = (int)*(short *)(off + 0x20 + v2);
+            f11 = *(float *)(off + v2);
+            f12 = *(float *)(off + 4 + v2);
+            f13 = *(float *)(off + 8 + v2);
+            val = (int)*(short *)(off + 0x22 + v2);
+            fx = *(float *)(off + 0x10 + v2);
+            f23 = (float)(int)*(char *)(off + 0x24 + v2) * 0.01;
+            f14 = *(float *)(off + 0x14 + v2);
+          }
+          f29 = 1.0 - f23;
+          fz = f11;
+          fw = f12;
+          fs = f29;
+          if (ret < 0) {
+            memset(&s_val45, 0, 0x40);
+          } else {
+            off = *(int64_t *)(a4 + 0x2748);
+            addr = (int64_t)ret * 0x270;
+            ptr = (uint64_t *)(addr + 0x3c + off);
+            s_val45 = *ptr;
+            s_val46 = ptr[1];
+            ptr = (uint64_t *)(addr + 0x4c + off);
+            s_val47 = *ptr;
+            s_val48 = ptr[1];
+            ptr = (uint64_t *)(addr + 0x5c + off);
+            s_val49 = *ptr;
+            s_val50 = ptr[1];
+            ptr = (uint64_t *)(addr + 0x6c + off);
+            s_val51 = *ptr;
+            s_val52 = ptr[1];
+          }
+          if (val < 0) {
+            memset(&s_val25, 0, 0x40);
+          } else {
+            off = *(int64_t *)(a4 + 0x2748);
+            addr = (int64_t)val * 0x270;
+            ptr = (uint64_t *)(addr + 0x3c + off);
+            s_val25 = *ptr;
+            s_val26 = ptr[1];
+            ptr = (uint64_t *)(addr + 0x4c + off);
+            s_val27 = *ptr;
+            s_val28 = ptr[1];
+            ptr = (uint64_t *)(addr + 0x5c + off);
+            s_val29 = *ptr;
+            s_val30 = ptr[1];
+            ptr = (uint64_t *)(addr + 0x6c + off);
+            s_val31 = *ptr;
+            s_val32 = ptr[1];
+          }
+          *(float *)(v0 + *(int64_t *)a1) =
+               (mmd_float_from_bits((uint32_t)s_val25) * f11 + mmd_float_from_bits((uint32_t)s_val27) * f12 + mmd_float_from_bits((uint32_t)s_val29) * f13
+               + mmd_float_from_bits((uint32_t)s_val31)) * f29 +
+               (mmd_float_from_bits((uint32_t)s_val45) * f11 + mmd_float_from_bits((uint32_t)s_val47) * f12 + mmd_float_from_bits((uint32_t)s_val49) * f13
+               + mmd_float_from_bits((uint32_t)s_val51)) * f23;
+          *(float *)(v0 + 4 + *(int64_t *)a1) =
+               (mmd_float_from_bits((uint32_t)(s_val25 >> 32)) * f11 + mmd_float_from_bits((uint32_t)(s_val27 >> 32)) * f12 + mmd_float_from_bits((uint32_t)(s_val29 >> 32)) * f13 +
+               mmd_float_from_bits((uint32_t)(s_val31 >> 32))) * f29 +
+               (mmd_float_from_bits((uint32_t)(s_val45 >> 32)) * f11 + mmd_float_from_bits((uint32_t)(s_val47 >> 32)) * f12 + mmd_float_from_bits((uint32_t)(s_val49 >> 32)) * f13 +
+               mmd_float_from_bits((uint32_t)(s_val51 >> 32))) * f23;
+          *(float *)(v0 + 8 + *(int64_t *)a1) =
+               (mmd_float_from_bits((uint32_t)s_val26) * f11 + mmd_float_from_bits((uint32_t)s_val28) * fw +
+                mmd_float_from_bits((uint32_t)s_val30) * f13 + mmd_float_from_bits((uint32_t)s_val32)) * f29 +
+               (mmd_float_from_bits((uint32_t)s_val46) * fz + mmd_float_from_bits((uint32_t)s_val48) * fw +
+                mmd_float_from_bits((uint32_t)s_val50) * f13 + mmd_float_from_bits((uint32_t)s_val52)) * f23;
+          *(float *)(v0 + 0xc + *(int64_t *)a1) =
+               (mmd_float_from_bits((uint32_t)s_val25) * fy + mmd_float_from_bits((uint32_t)s_val27) * fx +
+               mmd_float_from_bits((uint32_t)s_val29) * f14) * fs +
+               (mmd_float_from_bits((uint32_t)s_val45) * fy + mmd_float_from_bits((uint32_t)s_val47) * fx +
+               mmd_float_from_bits((uint32_t)s_val49) * f14) * f23;
+          *(float *)(v0 + 0x10 + *(int64_t *)a1) =
+               (mmd_float_from_bits((uint32_t)(s_val25 >> 32)) * fy + mmd_float_from_bits((uint32_t)(s_val27 >> 32)) * fx +
+               mmd_float_from_bits((uint32_t)(s_val29 >> 32)) * f14) * fs +
+               (mmd_float_from_bits((uint32_t)(s_val45 >> 32)) * fy + mmd_float_from_bits((uint32_t)(s_val47 >> 32)) * fx +
+               mmd_float_from_bits((uint32_t)(s_val49 >> 32)) * f14) * f23;
+          *(float *)(v0 + 0x14 + *(int64_t *)a1) =
+               (mmd_float_from_bits((uint32_t)s_val26) * fy + mmd_float_from_bits((uint32_t)s_val28) * fx +
+               mmd_float_from_bits((uint32_t)s_val30) * f14) * fs +
+               (mmd_float_from_bits((uint32_t)s_val46) * fy + mmd_float_from_bits((uint32_t)s_val48) * fx +
+               mmd_float_from_bits((uint32_t)s_val50) * f14) * f23;
+        }
+        if (*(char *)(a4 + 0x3ca6) == '\x02') {
+          *(uint32_t *)(v0 + 0x18 + *(int64_t *)a1) =
+               *(uint32_t *)(v + 0x18 + *(int64_t *)(a4 + 0x2768));
+          *(uint32_t *)(v0 + 0x1c + *(int64_t *)a1) =
+               *(uint32_t *)(v + 0x1c + *(int64_t *)(a4 + 0x2768));
+          *(uint32_t *)(v0 + 0x20 + *(int64_t *)a1) =
+               *(uint32_t *)(v + 0x20 + *(int64_t *)(a4 + 0x2768));
+          *(uint32_t *)(v0 + 0x24 + *(int64_t *)a1) =
+               *(uint32_t *)(v + 0x30 + *(int64_t *)(a4 + 0x2768));
+          *(uint32_t *)(v0 + 0x28 + *(int64_t *)a1) =
+               *(uint32_t *)(v + 0x40 + *(int64_t *)(a4 + 0x2768));
+          *(uint32_t *)(v0 + 0x2c + *(int64_t *)a1) =
+               *(uint32_t *)(v + 0x50 + *(int64_t *)(a4 + 0x2768));
+          if (*s_ptr0 == '\0') {
+            off = *(int64_t *)(a4 + 0x40);
+            addr = (int64_t)*(int *)(v + 0xb8 + *(int64_t *)(a4 + 0x2768)) * 0x8f4;
+            *(uint32_t *)(*(int64_t *)a0 + 0xc + v1) =
+                 (((int)(*(float *)(addr + 0x4ac + off) * 255.0) & 0xffU) << 8 |
+                 (int)(*(float *)(addr + 0x4b0 + off) * 255.0) & 0xffU) << 8 |
+                 (int)(*(float *)(addr + 0x4b8 + off) * 255.0) << 0x18 |
+                 (uint32_t)(int64_t)(*(float *)(addr + 0x4b4 + off) * 255.0) & 0xff;
+          } else {
+            off = *(int64_t *)(a4 + 0x40);
+            addr = (int64_t)*(int *)(v + 0xb8 + *(int64_t *)(a4 + 0x2768)) * 0x8f4;
+            *(uint32_t *)(*(int64_t *)a0 + 0xc + v1) =
+                 ((int)(*(float *)(addr + 0x4b0 + off) * 255.0) & 0xffU) << 8 |
+                 (int)(*(float *)(addr + 0x4ac + off) * 255.0) << 0x10 |
+                 (uint32_t)(int64_t)(*(float *)(addr + 0x4b4 + off) * 255.0) & 0xff | 0xff000000;
+          }
+          off = *(int64_t *)(a4 + 0x2768);
+          if (*(char *)(v + 0xac + off) == '\0') {
+L1:
+            *(float *)(v1 + *(int64_t *)a0) =
+                 *(float *)(v0 + *(int64_t *)a1) -
+                 *(float *)(v0 + 0xc + *(int64_t *)a1) * 0.005;
+            *(float *)(*(int64_t *)a0 + 4 + v1) =
+                 *(float *)(v0 + 4 + *(int64_t *)a1) -
+                 *(float *)(v0 + 0x10 + *(int64_t *)a1) * 0.005;
+            *(float *)(*(int64_t *)a0 + 8 + v1) =
+                 *(float *)(v0 + 8 + *(int64_t *)a1) -
+                 *(float *)(v0 + 0x14 + *(int64_t *)a1) * 0.005;
+          } else {
+            *(float *)(v1 + *(int64_t *)a0) =
+                 *(float *)(v0 + 0xc + *(int64_t *)a1) * *fv *
+                 *(float *)(v + 0xa8 + off) *
+                 *(float *)((int64_t)*(int *)(v + 0xb8 + off) * 0x8f4 + 0x4bc +
+                           *(int64_t *)(a4 + 0x40)) + *(float *)(v0 + *(int64_t *)a1);
+            *(float *)(*(int64_t *)a0 + 4 + v1) =
+                 *(float *)(v0 + 0x10 + *(int64_t *)a1) * *fv *
+                 *(float *)(v + 0xa8 + *(int64_t *)(a4 + 0x2768)) *
+                 *(float *)((int64_t)*(int *)(v + 0xb8 + *(int64_t *)(a4 + 0x2768)) * 0x8f4 +
+                            0x4bc + *(int64_t *)(a4 + 0x40)) +
+                 *(float *)(v0 + 4 + *(int64_t *)a1);
+            *(float *)(*(int64_t *)a0 + 8 + v1) =
+                 *(float *)(v0 + 0x14 + *(int64_t *)a1) * *fv *
+                 *(float *)(v + 0xa8 + *(int64_t *)(a4 + 0x2768)) *
+                 *(float *)((int64_t)*(int *)(v + 0xb8 + *(int64_t *)(a4 + 0x2768)) * 0x8f4 +
+                            0x4bc + *(int64_t *)(a4 + 0x40)) +
+                 *(float *)(v0 + 8 + *(int64_t *)a1);
+          }
+        } else {
+          if (*(char *)(*(int64_t *)(a4 + 0x2760) + 0x25 + v2) != '\0') goto L1;
+          *(float *)(v1 + *(int64_t *)a0) =
+               *(float *)(v0 + 0xc + *(int64_t *)a1) * *fv +
+               *(float *)(v0 + *(int64_t *)a1);
+          *(float *)(*(int64_t *)a0 + 4 + v1) =
+               *(float *)(v0 + 0x10 + *(int64_t *)a1) * *fv +
+               *(float *)(v0 + 4 + *(int64_t *)a1);
+          *(float *)(*(int64_t *)a0 + 8 + v1) =
+               *(float *)(v0 + 0x14 + *(int64_t *)a1) * *fv +
+               *(float *)(v0 + 8 + *(int64_t *)a1);
+        }
+        v += 0xbc;
+        v2 += 0x28;
+        v0 += 0x30;
+        v1 += 0x10;
+        s_val8--;
+      } while (s_val8 != 0);
+      s_val8 = 0;
+    }
+    mmd_vcomp_for_static_end();
+  }
+}

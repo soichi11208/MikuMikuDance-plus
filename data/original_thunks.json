@@ -1,0 +1,143 @@
+[
+  {
+    "address": 5368716896,
+    "name": "thunk_FUN_1400e7fb0",
+    "original_bytes": "e94b610e00",
+    "target": 5369659312
+  },
+  {
+    "address": 5369607712,
+    "name": "ExpGetPmdFilename",
+    "original_bytes": "e9abb9fcff",
+    "target": 5369393104
+  },
+  {
+    "address": 5369607728,
+    "name": "ExpGetPmdOrder",
+    "original_bytes": "e9dbbbfcff",
+    "target": 5369393680
+  },
+  {
+    "address": 5369608608,
+    "name": "ExpGetAcsFilename",
+    "original_bytes": "e96bbbfcff",
+    "target": 5369394448
+  },
+  {
+    "address": 5369608624,
+    "name": "ExpGetAcsOrder",
+    "original_bytes": "e99bbdfcff",
+    "target": 5369395024
+  },
+  {
+    "address": 5369608688,
+    "name": "ExpGetAcsX",
+    "original_bytes": "e93bc0fcff",
+    "target": 5369395760
+  },
+  {
+    "address": 5369608704,
+    "name": "ExpGetAcsY",
+    "original_bytes": "e9dbc0fcff",
+    "target": 5369395936
+  },
+  {
+    "address": 5369608720,
+    "name": "ExpGetAcsZ",
+    "original_bytes": "e97bc1fcff",
+    "target": 5369396112
+  },
+  {
+    "address": 5369608736,
+    "name": "ExpGetAcsRx",
+    "original_bytes": "e91bc2fcff",
+    "target": 5369396288
+  },
+  {
+    "address": 5369608752,
+    "name": "ExpGetAcsRy",
+    "original_bytes": "e9bbc2fcff",
+    "target": 5369396464
+  },
+  {
+    "address": 5369608768,
+    "name": "ExpGetAcsRz",
+    "original_bytes": "e95bc3fcff",
+    "target": 5369396640
+  },
+  {
+    "address": 5369608784,
+    "name": "ExpGetAcsSi",
+    "original_bytes": "e9fbc3fcff",
+    "target": 5369396816
+  },
+  {
+    "address": 5369608800,
+    "name": "ExpGetAcsTr",
+    "original_bytes": "e9abc4fcff",
+    "target": 5369397008
+  },
+  {
+    "address": 5369609104,
+    "name": "ExpGetCurrentObject",
+    "original_bytes": "e90bc5fcff",
+    "target": 5369397408
+  },
+  {
+    "address": 5369609120,
+    "name": "ExpGetCurrentMaterial",
+    "original_bytes": "e90bc6fcff",
+    "target": 5369397680
+  },
+  {
+    "address": 5369621100,
+    "name": "operator_new",
+    "original_bytes": "e925b90300",
+    "target": 5369865110,
+    "iat": 5369922856,
+    "target_bytes": "ff258ce10000",
+    "symbol": "operator_new"
+  },
+  {
+    "address": 5369659088,
+    "name": "malloc",
+    "original_bytes": "e9cd240300",
+    "target": 5369865122,
+    "iat": 5369922512,
+    "target_bytes": "ff2528e00000",
+    "symbol": "mmd_malloc"
+  },
+  {
+    "address": 5369659104,
+    "name": "free",
+    "original_bytes": "e9b7240300",
+    "target": 5369865116,
+    "iat": 5369922520,
+    "target_bytes": "ff2536e00000",
+    "symbol": "mmd_free"
+  },
+  {
+    "address": 5369741040,
+    "name": "thunk_FUN_1400fb2f0",
+    "original_bytes": "e9fbf3ffff",
+    "target": 5369737968
+  },
+  {
+    "address": 5369792080,
+    "name": "thunk_FUN_14011c730",
+    "original_bytes": "e9db400100",
+    "target": 5369874224
+  },
+  {
+    "address": 5369819584,
+    "name": "thunk_FUN_140109a40",
+    "original_bytes": "e97ba8ffff",
+    "target": 5369797184
+  },
+  {
+    "address": 5369827360,
+    "name": "thunk_FUN_140110b30",
+    "original_bytes": "e90bfbffff",
+    "target": 5369826096
+  }
+]

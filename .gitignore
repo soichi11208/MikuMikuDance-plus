@@ -1,0 +1,10 @@
+/build/
+/third_party
+/Data
+/UserFile
+
+*.log
+__pycache__/
+*.py[cod]
+.DS_Store
+*.swp
