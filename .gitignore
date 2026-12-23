@@ -9,3 +9,7 @@ __pycache__/
 .DS_Store
 *.swp
 /third_party/fltk-linux/
+
+/miku_kishimen.mp4
+/miku_kishimen.pmm
+/miku_kishimen.png
