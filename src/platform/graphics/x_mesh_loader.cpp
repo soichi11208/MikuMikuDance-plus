@@ -251,7 +251,7 @@ extern "C" HRESULT D3DXLoadMeshFromXInMemory(const void *data,DWORD size,DWORD o
   if (count) *count=scene->mNumMaterials;
   *out=mesh;
   std::fprintf(stderr,"MMD X mesh loaded: %u vertices, %u faces, %u materials\n",
-      mesh->GetNumVertices(),mesh->GetNumFaces(),scene->mNumMaterials);
+      static_cast<unsigned>(mesh->GetNumVertices()),static_cast<unsigned>(mesh->GetNumFaces()),scene->mNumMaterials);
   return S_OK;
 }
 

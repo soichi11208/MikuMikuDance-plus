@@ -33,16 +33,10 @@ int main(int argc, char **argv)
     setvbuf(stderr, NULL, _IONBF, 0);
 #ifdef _WIN32
     mmd_win_init_va_image();
-#else
-    setenv("DXVK_WSI_DRIVER", "SDL2", 0);
 #endif
     init_heap_slots();
 
-#ifdef _WIN32
-    printf("MikuMikuDance (Native Vulkan / DirectX 9 + FLTK 1.4)\n");
-#else
-    printf("MikuMikuDance (Native Vulkan / DXVK + FLTK 1.4)\n");
-#endif
+    printf("MikuMikuDance (Native Vulkan + FLTK 1.4)\n");
 
     cmdline[0] = '\0';
     for (int i = 1; i < argc; i++) {

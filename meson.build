@@ -67,17 +67,32 @@ pe_section_files = files(
 
 if not is_windows
   # ==========================================================================
-  # Linux native build (Native Vulkan + DXVK + FLTK 1.4)
+  # Linux native build (Native Vulkan + FLTK 1.4)
   # ==========================================================================
   objcopy_prog = find_program('objcopy')
   readelf_prog = find_program('readelf')
-  fltk_config = find_program('fltk-config')
+
+  fltk_prefix = src_root / 'third_party/fltk-linux/install'
+  fltk_config_path = fltk_prefix / 'bin/fltk-config'
+  if not fs.exists(fltk_config_path)
+    message('Linux FLTK (X11/Xft, no Pango/Cairo/Wayland) not found; building FLTK...')
+    run_command(
+      python3, files('scripts/setup_fltk_linux.py'),
+      '--root', src_root / 'third_party/fltk-linux',
+      check: true,
+    )
+  endif
+  fltk_config = find_program(fltk_config_path)
 
   fltk_cxx_args = run_command(fltk_config, '--cxxflags', check: true).stdout().split()
-  fltk_link_args = run_command(fltk_config, '--ldstaticflags', check: true).stdout().split()
+  fltk_link_args_raw = run_command(fltk_config, '--ldstaticflags', check: true).stdout().split()
+  fltk_link_args = []
+  foreach arg : fltk_link_args_raw
+    if not (arg.contains('pango') or arg.contains('cairo') or arg.contains('glib') or arg.contains('gobject') or arg.contains('dbus') or arg.contains('wayland') or arg.contains('decor'))
+      fltk_link_args += arg
+    endif
+  endforeach
 
-  pangocairo_dep = dependency('pangocairo')
-  cairo_xlib_dep = dependency('cairo-xlib')
   libpng_dep = dependency('libpng')
   sdl2_dep = dependency('sdl2')
   vulkan_dep = dependency('vulkan')
@@ -85,79 +100,11 @@ if not is_windows
   libjpeg_dep = dependency('libjpeg')
   threads_dep = dependency('threads')
 
-  cc = meson.get_compiler('c')
-  ffmpeg_opt = get_option('ffmpeg')
-  if not ffmpeg_opt.disabled() and fs.exists('/usr/lib/x86_64-linux-gnu/libavformat.so')
-    avformat_dep = cc.find_library('avformat', dirs: ['/usr/lib/x86_64-linux-gnu'], required: ffmpeg_opt)
-    avcodec_dep = cc.find_library('avcodec', dirs: ['/usr/lib/x86_64-linux-gnu'], required: ffmpeg_opt)
-    swscale_dep = cc.find_library('swscale', dirs: ['/usr/lib/x86_64-linux-gnu'], required: ffmpeg_opt)
-    avutil_dep = cc.find_library('avutil', dirs: ['/usr/lib/x86_64-linux-gnu'], required: ffmpeg_opt)
-    ffmpeg_ok = avformat_dep.found() and avcodec_dep.found() and swscale_dep.found() and avutil_dep.found()
-    ffmpeg_deps = ffmpeg_ok ? [
-      declare_dependency(
-        compile_args: ['-I/usr/include/x86_64-linux-gnu'],
-        dependencies: [avformat_dep, avcodec_dep, swscale_dep, avutil_dep],
-      ),
-    ] : []
-  else
-    avformat_dep = dependency('libavformat', required: ffmpeg_opt)
-    avcodec_dep = dependency('libavcodec', required: ffmpeg_opt)
-    swscale_dep = dependency('libswscale', required: ffmpeg_opt)
-    avutil_dep = dependency('libavutil', required: ffmpeg_opt)
-    ffmpeg_ok = avformat_dep.found() and avcodec_dep.found() and swscale_dep.found() and avutil_dep.found()
-    ffmpeg_deps = ffmpeg_ok ? [avformat_dep, avcodec_dep, swscale_dep, avutil_dep] : []
-  endif
-
-  # DXVK and vkd3d are git submodules; build both from source.
-  if not fs.exists(src_root / 'third_party/dxvk/meson.build')
-    error('Missing submodule third_party/dxvk. Run: git submodule update --init --recursive')
-  endif
-  if not fs.exists(src_root / 'third_party/vkd3d/configure.ac')
-    error('Missing submodule third_party/vkd3d. Run: git submodule update --init --recursive')
-  endif
-  if not fs.exists(src_root / 'third_party/spirv-headers/include/spirv/unified1/spirv.h')
-    error('Missing submodule third_party/spirv-headers. Run: git submodule update --init --recursive')
-  endif
-  run_command(
-    python3, files('scripts/patch_dxvk.py'),
-    '--repo', src_root / 'third_party/dxvk',
-    '--patch', src_root / 'patches/dxvk-native-blit.patch',
-    check: true,
-  )
-  dxvk_proj = subproject('dxvk', default_options: [
-    'enable_d3d8=false',
-    'enable_d3d10=false',
-    'enable_d3d11=false',
-    'enable_dxgi=false',
-    'native_sdl2=enabled',
-    'native_sdl3=disabled',
-    'native_glfw=disabled',
-    'buildtype=release',
-  ])
-  dxvk_d3d9_dep = dxvk_proj.get_variable('d3d9_dep')
-  vkd3d_inc = include_directories('third_party/vkd3d/include')
-
-  vkd3d_input_list = run_command(
-    python3, '-c',
-    'import glob, os, sys; root = sys.argv[1]; paths = sorted(glob.glob(os.path.join(root, "third_party/vkd3d/**/*"), recursive=True) + glob.glob(os.path.join(root, "third_party/spirv-headers/include/**/*"), recursive=True)); [print(os.path.relpath(p, root)) for p in paths if os.path.isfile(p) and "/.git/" not in p and "/tests/" not in p and "/demos/" not in p]',
-    src_root,
-    check: true,
-  ).stdout().strip().splitlines()
-  vkd3d_inputs = files(vkd3d_input_list)
-
-  vkd3d_build = custom_target(
-    'vkd3d_build',
-    input: vkd3d_inputs + files('scripts/build_vkd3d.py'),
-    output: ['libvkd3d-shader.a', 'libvkd3d-common.a'],
-    command: [
-      python3, files('scripts/build_vkd3d.py'),
-      '--source', src_root / 'third_party/vkd3d',
-      '--spirv-headers', src_root / 'third_party/spirv-headers',
-      '--build-dir', meson.current_build_dir() / 'vkd3d-build',
-      '--out-shader', '@OUTPUT0@',
-      '--out-common', '@OUTPUT1@',
-    ],
-  )
+  inc_d3d9_headers = [
+    '-I' + (src_root / 'include/platform/d3d9_compat'),
+    '-I' + (src_root / 'third_party/win32_headers'),
+  ]
+  inc_stb = include_directories('third_party/stb')
 
   # 1. Core refactored application modules (1,046 units in src/app/)
   subdir('src/app')
@@ -195,7 +142,7 @@ if not is_windows
       '--pe-dir', src_root / 'data/pe_sections',
       '--thunks-json', src_root / 'data/original_thunks.json',
       '--out-dir', '@OUTDIR@',
-      '--cc', meson.get_compiler('c').cmd_array()[-1],
+      '--cc', ' '.join(meson.get_compiler('c').cmd_array()),
       '--readelf', readelf_prog,
     ],
   )
@@ -211,7 +158,7 @@ if not is_windows
     files(
       'src/main.c',
       'src/platform/gui/win32_ui.c',
-      'src/platform/gui/gdi_cairo.c',
+      'src/platform/gui/gdi.c',
       'src/platform/video/dshow_avi_writer.c',
       'src/platform/sys/os_platform.c',
       'src/platform/sys/crt_compat.c',
@@ -223,17 +170,17 @@ if not is_windows
       'src/platform/sys/crt_shim.c',
       'src/platform/sys/api_audit.c',
     ),
-    include_directories: inc_common,
+    include_directories: [inc_common, inc_stb],
     c_args: linux_c_platform_args,
-    dependencies: [sdl2_dep, pangocairo_dep, cairo_xlib_dep],
+    dependencies: [sdl2_dep],
   )
 
   lib_video_decoder = static_library(
     'mmd_video_decoder',
     files('src/platform/video/video_decoder.c'),
     include_directories: inc_common,
-    c_args: linux_c_platform_args + (ffmpeg_ok ? ['-DMMD_FFMPEG_AVI'] : []),
-    dependencies: [sdl2_dep, pangocairo_dep, cairo_xlib_dep] + ffmpeg_deps,
+    c_args: linux_c_platform_args,
+    dependencies: [libjpeg_dep, libpng_dep],
   )
 
   lib_symbol_labels = static_library(
@@ -257,8 +204,8 @@ if not is_windows
       vk_shaders_spv_h,
     ],
     include_directories: inc_common,
-    cpp_args: ['-fno-pie', '-DMMD_FLTK_GUI', '-DMMD_VULKAN_BACKEND'],
-    dependencies: [sdl2_dep, libpng_dep, dxvk_d3d9_dep],
+    cpp_args: ['-fno-pie', '-DMMD_FLTK_GUI', '-DMMD_VULKAN_BACKEND'] + inc_d3d9_headers,
+    dependencies: [sdl2_dep, libpng_dep],
   )
 
   lib_fltk_gui = static_library(
@@ -266,15 +213,14 @@ if not is_windows
     files('src/platform/gui/fltk_window.cpp'),
     include_directories: inc_common,
     cpp_args: ['-fno-pie', '-DMMD_FLTK_GUI', '-DMMD_VULKAN_BACKEND'] + fltk_cxx_args,
-    dependencies: [pangocairo_dep, cairo_xlib_dep],
   )
 
   lib_effect_compiler = static_library(
     'mmd_effect_compiler',
     files('src/platform/graphics/effect_compiler.cpp'),
-    include_directories: [inc_common, vkd3d_inc],
-    cpp_args: ['-fno-pie', '-DMMD_VULKAN_BACKEND'],
-    dependencies: [sdl2_dep, dxvk_d3d9_dep],
+    include_directories: inc_common,
+    cpp_args: ['-fno-pie', '-DMMD_VULKAN_BACKEND'] + inc_d3d9_headers,
+    dependencies: [sdl2_dep],
   )
 
   # 5. Final Linux native ELF executable
@@ -296,21 +242,18 @@ if not is_windows
       lib_fltk_gui.extract_all_objects(recursive: true),
       lib_effect_compiler.extract_all_objects(recursive: true),
     ],
-    link_depends: [layout_targets[0], vkd3d_build[0], vkd3d_build[1]] + crt_thunk_files,
+    link_depends: [layout_targets[0]] + crt_thunk_files,
     link_args: [
       '-no-pie',
       '-Wl,-T,' + layout_targets[0].full_path(),
       '-Wl,-z,noexecstack',
-    ] + crt_thunk_paths + [
-      vkd3d_build[0].full_path(),
-      vkd3d_build[1].full_path(),
-    ] + fltk_link_args + [
+    ] + crt_thunk_paths + fltk_link_args + [
       '-lm', '-ldl',
     ],
     dependencies: [
-      dxvk_d3d9_dep, vulkan_dep, assimp_dep, libjpeg_dep, libpng_dep,
-      pangocairo_dep, cairo_xlib_dep, sdl2_dep, threads_dep,
-    ] + ffmpeg_deps,
+      vulkan_dep, assimp_dep, libjpeg_dep, libpng_dep,
+      sdl2_dep, threads_dep,
+    ],
   )
 
   # 6. Stage Data/ and UserFile/ symlinks in build directory
@@ -328,11 +271,10 @@ if not is_windows
   )
 
   run_target('run', command: [mmd_exe], depends: [stage_assets])
-  run_target('run-dxvk', command: ['env', 'MMD_RENDERER=dxvk', mmd_exe], depends: [stage_assets])
 
 else
   # ==========================================================================
-  # Windows x64 cross-build (Native DirectX 9 + Native Vulkan + FLTK 1.4)
+  # Windows x64 build (Native Vulkan + FLTK 1.4)
   # ==========================================================================
   win_ar_cmd = [zig_prog, 'ar']
 
@@ -372,6 +314,13 @@ else
     )
     win_sysroot = src_root / 'third_party/win64/sysroot/ucrt64'
     message('MSYS2 UCRT64 sysroot is ready.')
+  elif win_sysroot == src_root / 'third_party/win64/sysroot/ucrt64' and not fs.exists(src_root / 'third_party/win64/sdl3-noconv.stamp')
+    message('Updating Windows sysroot SDL3 (building iconv-free SDL3)...')
+    run_command(
+      python3, files('scripts/setup_win64_sysroot.py'),
+      '--root', src_root / 'third_party/win64',
+      check: true,
+    )
   endif
   if not fs.exists(win_sysroot / 'include/FL/Fl.H')
     error('Missing Windows sysroot at ' + win_sysroot)
@@ -380,20 +329,16 @@ else
   win_sys_inc = [
     '-I' + (win_sysroot / 'include'),
     '-I' + (win_sysroot / 'include/SDL2'),
-    '-I' + (win_sysroot / 'include/cairo'),
-    '-I' + (win_sysroot / 'include/pango-1.0'),
-    '-I' + (win_sysroot / 'include/glib-2.0'),
-    '-I' + (win_sysroot / 'lib/glib-2.0/include'),
-    '-I' + (win_sysroot / 'include/harfbuzz'),
-    '-I' + (win_sysroot / 'include/freetype2'),
     '-I' + (win_sysroot / 'include/libpng16'),
+    '-I' + (src_root / 'third_party/stb'),
+    '-I' + (src_root / 'include/platform/d3d9_compat'),
   ]
 
   win_shim_c_args = [
     '-fno-builtin',
     '-Wno-incompatible-pointer-types', '-Wno-int-conversion', '-Wno-inconsistent-dllimport',
-    '-DMMD_HOST_LIBC', '-DMMD_FLTK_GUI', '-DMMD_VULKAN_BACKEND', '-DMMD_WIN32_NATIVE_D3D9',
-    '-DSDL_MAIN_HANDLED', '-DMMD_FFMPEG_AVI',
+    '-DMMD_HOST_LIBC', '-DMMD_FLTK_GUI', '-DMMD_VULKAN_BACKEND',
+    '-DSDL_MAIN_HANDLED',
   ] + rename_c_defs + win_sys_inc
 
   win_shim_cpp_args = [
@@ -407,7 +352,7 @@ else
     [
       files(
         'src/platform/gui/win32_ui.c',
-        'src/platform/gui/gdi_cairo.c',
+        'src/platform/gui/gdi.c',
         'src/platform/video/video_decoder.c',
         'src/platform/video/dshow_avi_writer.c',
         'src/platform/sys/os_platform.c',
@@ -488,8 +433,6 @@ else
     'fltk', 'fltk_images',
     'vulkan-1',
     'assimp',
-    'avformat', 'avcodec', 'swscale', 'avutil',
-    'pangocairo-1.0', 'pango-1.0', 'cairo', 'gobject-2.0', 'glib-2.0',
     'SDL2', 'png16', 'jpeg',
   ]
     win_sysroot_dll_libs += win_lib_dir / 'lib@0@.dll.a'.format(libname)
@@ -523,7 +466,6 @@ else
       win_shim_redef[0].full_path(),
       '-Wl,--no-whole-archive',
     ] + win_sysroot_dll_libs + [
-      '-ld3d9', '-ld3dcompiler_47',
       '-luser32', '-lgdi32', '-lcomdlg32', '-lcomctl32', '-lole32', '-luuid',
       '-lwinmm', '-lshell32', '-ladvapi32', '-lws2_32', '-lwinspool', '-limm32',
     ],

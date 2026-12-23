@@ -26,10 +26,6 @@ DEFAULT_ROOTS = [
     'mingw-w64-ucrt-x86_64-vulkan-loader',
     'mingw-w64-ucrt-x86_64-vulkan-headers',
     'mingw-w64-ucrt-x86_64-assimp',
-    'mingw-w64-ucrt-x86_64-ffmpeg',
-    'mingw-w64-ucrt-x86_64-pango',
-    'mingw-w64-ucrt-x86_64-cairo',
-    'mingw-w64-ucrt-x86_64-glib2',
     'mingw-w64-ucrt-x86_64-libpng',
     'mingw-w64-ucrt-x86_64-libjpeg-turbo',
 ]
@@ -38,26 +34,24 @@ REQUIRED_FILES = [
     'include/FL/Fl.H',
     'include/SDL2/SDL.h',
     'include/vulkan/vulkan.h',
-    'include/cairo/cairo.h',
-    'include/pango-1.0/pango/pango.h',
-    'include/glib-2.0/glib.h',
     'include/libpng16/png.h',
     'lib/libfltk.dll.a',
     'lib/libSDL2.dll.a',
     'lib/libvulkan-1.dll.a',
     'lib/libassimp.dll.a',
-    'lib/libavformat.dll.a',
-    'lib/libavcodec.dll.a',
-    'lib/libswscale.dll.a',
-    'lib/libavutil.dll.a',
-    'lib/libpangocairo-1.0.dll.a',
-    'lib/libpango-1.0.dll.a',
-    'lib/libcairo.dll.a',
-    'lib/libgobject-2.0.dll.a',
-    'lib/libglib-2.0.dll.a',
     'lib/libpng16.dll.a',
     'lib/libjpeg.dll.a',
+    'bin/SDL3.dll',
 ]
+
+# We build SDL3 ourselves without iconv; exclude MSYS2's SDL3/libiconv/gettext-runtime.
+EXCLUDE_PACKAGES = {
+    'mingw-w64-ucrt-x86_64-sdl3',
+    'mingw-w64-ucrt-x86_64-libiconv',
+    'mingw-w64-ucrt-x86_64-gettext-runtime',
+}
+
+SDL3_VERSION = '3.4.22'
 
 
 def parse_desc(text):
@@ -199,13 +193,13 @@ def resolve_packages(pkgs, roots):
     stack = list(roots)
     while stack:
         name = stack.pop()
-        if name in selected:
+        if name in EXCLUDE_PACKAGES or name in selected:
             continue
         resolved = resolve_one(name)
         if resolved is None:
             unresolved.add(name)
             continue
-        if resolved in selected:
+        if resolved in EXCLUDE_PACKAGES or resolved in selected:
             continue
         selected.add(resolved)
         for dep in pkgs[resolved].get('DEPENDS', []):
@@ -237,6 +231,62 @@ def extract_package(pkg_path, dest_root):
         sp.run([tar_exe, '-xf', str(pkg_path), '-C', str(dest_root)], check=True)
 
 
+def ensure_sdl3(sysroot, root):
+    marker = root / 'sdl3-noconv.stamp'
+    dll = sysroot / 'bin' / 'SDL3.dll'
+    if marker.exists() and dll.exists():
+        return
+    cache = root / 'sdl3-cache'
+    src_root = root / 'sdl3-src'
+    build_root = root / 'sdl3-build'
+    tarball = cache / f'sdl3-{SDL3_VERSION}.tar.gz'
+    url = f'https://github.com/libsdl-org/SDL/archive/refs/tags/release-{SDL3_VERSION}.tar.gz'
+    print(f'[win64-sysroot] building SDL3 {SDL3_VERSION} without iconv...', flush=True)
+    download_file(url, tarball)
+    if src_root.exists():
+        shutil.rmtree(src_root)
+    src_root.mkdir(parents=True)
+    with tarfile.open(tarball, 'r:gz') as tf:
+        members = tf.getmembers()
+        top = members[0].name.split('/')[0] if members else ''
+        for m in members:
+            parts = Path(m.name).parts
+            if not parts or parts[0] != top:
+                continue
+            m.name = str(Path(*parts[1:])) if len(parts) > 1 else '.'
+            if m.name == '.':
+                continue
+            try:
+                tf.extract(m, path=src_root, filter='data')
+            except TypeError:
+                tf.extract(m, path=src_root)
+    if build_root.exists():
+        shutil.rmtree(build_root)
+    cmake = shutil.which('cmake') or 'cmake'
+    cfg = [
+        cmake, '-S', str(src_root), '-B', str(build_root),
+        '-DCMAKE_BUILD_TYPE=Release',
+        '-DSDL_SHARED=ON', '-DSDL_STATIC=OFF',
+        '-DSDL_TESTS=OFF', '-DSDL_TEST_LIBRARY=OFF',
+        '-DSDL_SYSTEM_ICONV=OFF', '-DSDL_LIBICONV=OFF',
+    ]
+    if sys.platform.startswith('linux'):
+        cfg += [
+            '-DCMAKE_SYSTEM_NAME=Windows',
+            '-DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc',
+            '-DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++',
+        ]
+    sp.run(cfg, check=True)
+    sp.run([cmake, '--build', str(build_root), '--target', 'SDL3-shared', '-j', '4'], check=True)
+    built = build_root / 'SDL3.dll'
+    if not built.exists():
+        raise RuntimeError(f'SDL3.dll not found at {built}')
+    dll.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(built, dll)
+    marker.write_text(SDL3_VERSION + '\n')
+    print(f'[win64-sysroot] installed custom SDL3.dll (no iconv) at {dll}', flush=True)
+
+
 def sysroot_ready(sysroot):
     return all((sysroot / f).exists() for f in REQUIRED_FILES)
 
@@ -254,6 +304,7 @@ def main():
     sysroot = root / 'sysroot' / 'ucrt64'
     cache = root / 'pkg_cache'
     if not args.force and sysroot_ready(sysroot):
+        ensure_sdl3(sysroot, root)
         return
 
     cache.mkdir(parents=True, exist_ok=True)
@@ -300,6 +351,7 @@ def main():
         if idx % 10 == 0 or idx == len(selected):
             print(f'[win64-sysroot] extracted {idx}/{len(selected)}', flush=True)
 
+    ensure_sdl3(sysroot, root)
     missing = [f for f in REQUIRED_FILES if not (sysroot / f).exists()]
     if missing:
         raise SystemExit('UCRT64 sysroot incomplete; missing: ' + ', '.join(missing))

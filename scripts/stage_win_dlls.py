@@ -14,7 +14,7 @@ WIN_SYS_DLLS = {
     'kernel32.dll', 'user32.dll', 'gdi32.dll', 'comdlg32.dll', 'comctl32.dll',
     'ole32.dll', 'oleaut32.dll', 'uuid.dll', 'winmm.dll', 'shell32.dll',
     'advapi32.dll', 'ws2_32.dll', 'wsock32.dll', 'winspool.drv', 'imm32.dll',
-    'd3d9.dll', 'd3dcompiler_47.dll', 'vulkan-1.dll', 'msvcrt.dll', 'ucrtbase.dll',
+    'vulkan-1.dll', 'msvcrt.dll', 'ucrtbase.dll',
     'bcrypt.dll', 'crypt32.dll', 'shlwapi.dll', 'rpcrt4.dll', 'version.dll',
     'setupapi.dll', 'cfgmgr32.dll', 'usp10.dll', 'msimg32.dll', 'uxtheme.dll',
     'dwmapi.dll', 'dwrite.dll', 'dxgi.dll', 'opengl32.dll', 'glu32.dll',
@@ -88,8 +88,10 @@ def main():
     copied = 0
     for name in sorted(needed):
         dst = out_dir / name
-        if not dst.exists():
-            shutil.copy2(avail[name.lower()], dst)
+        src = avail[name.lower()]
+        if (not dst.exists() or dst.stat().st_size != src.stat().st_size
+                or dst.stat().st_mtime_ns != src.stat().st_mtime_ns):
+            shutil.copy2(src, dst)
             copied += 1
 
     for asset_dir in ('Data', 'UserFile'):

@@ -1,9 +1,0 @@
-[submodule "third_party/dxvk"]
-	path = third_party/dxvk
-	url = https://github.com/doitsujin/dxvk.git
-[submodule "third_party/vkd3d"]
-	path = third_party/vkd3d
-	url = https://gitlab.winehq.org/wine/vkd3d.git
-[submodule "third_party/spirv-headers"]
-	path = third_party/spirv-headers
-	url = https://github.com/KhronosGroup/SPIRV-Headers.git

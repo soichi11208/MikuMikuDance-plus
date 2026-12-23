@@ -13,7 +13,6 @@
 static void mmd_fltk_sync_all_menus(void);
 #endif
 #ifdef MMD_VULKAN_BACKEND
-#include "renderer_backend.h"
 #endif
 
 typedef long long LONGLONG;
@@ -1000,18 +999,6 @@ static void mmd_post_script(void)
     if (mmd_frames < (getenv("MMD_DROP_FILE") ? 14 : 10)) return;
     state = 2;
     if (i < n) {
-#ifdef MMD_VULKAN_BACKEND
-        if (ids[i] == MMD_CMD_RENDERER_VULKAN) {
-            mmd_renderer_request_mode(MMD_RENDERER_VULKAN);
-            i++;
-            return;
-        }
-        if (ids[i] == MMD_CMD_RENDERER_DXVK) {
-            mmd_renderer_request_mode(MMD_RENDERER_DXVK);
-            i++;
-            return;
-        }
-#endif
 #ifdef MMD_FLTK_GUI
         if (ids[i] == MMD_CMD_THEME_DARK) {
             mmd_fltk_set_dark_mode(1);

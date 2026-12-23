@@ -4,11 +4,9 @@
 #include <string.h>
 #include <ctype.h>
 
-#ifdef MMD_FFMPEG_AVI
-#include <libavformat/avformat.h>
-#include <libavcodec/avcodec.h>
-#include <libswscale/swscale.h>
-#endif
+#include <setjmp.h>
+#include <jpeglib.h>
+#include <png.h>
 
 extern void mmd_gdi_blit_dib(void *dc, const unsigned char *lpdi,
                              const unsigned char *lpBits, int xdst, int ydst,
@@ -80,17 +78,8 @@ typedef struct {
 
     unsigned char *frameBuf;
     size_t frameBufSize;
-#ifdef MMD_FFMPEG_AVI
-    int ff_active;
-    AVFormatContext *ff_fmt;
-    AVCodecContext  *ff_dec;
-    struct SwsContext *ff_sws;
-    AVFrame  *ff_frame;
-    AVPacket *ff_pkt;
-    int ff_stream_idx;
-    long ff_cur_frame;
-    int ff_has_cached;
-#endif
+    unsigned char *rawBuf;
+    size_t rawBufSize;
     int refs;
 } AviFile;
 
@@ -101,7 +90,6 @@ static uint16_t rd16(const unsigned char *p) { return p[0] | (p[1] << 8); }
 static uint32_t rd32(const unsigned char *p) {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
-static int32_t rd32s(const unsigned char *p) { return (int32_t)rd32(p); }
 
 static int read_chunk(FILE *fp, uint32_t *id, uint32_t *size) {
     unsigned char h[8];
@@ -117,157 +105,115 @@ static void skip_pad(FILE *fp, uint32_t size) {
 static int parse_hdrl(AviFile *f, uint32_t size);
 static int parse_strl(AviFile *f, uint32_t size);
 
-#ifdef MMD_FFMPEG_AVI
-static void ff_close_video(AviFile *f) {
-    if (!f) return;
-    if (f->ff_sws) { sws_freeContext(f->ff_sws); f->ff_sws = NULL; }
-    if (f->ff_frame) { av_frame_free(&f->ff_frame); }
-    if (f->ff_pkt) { av_packet_free(&f->ff_pkt); }
-    if (f->ff_dec) { avcodec_free_context(&f->ff_dec); }
-    if (f->ff_fmt) { avformat_close_input(&f->ff_fmt); }
-    f->ff_active = 0;
+static int codec_supported(uint32_t cc) {
+    return cc == 0 || cc == FOURCC('D','I','B',' ') ||
+           cc == FOURCC('M','J','P','G') || cc == FOURCC('m','j','p','g') ||
+           cc == FOURCC('J','P','E','G') || cc == FOURCC('j','p','e','g') ||
+           cc == FOURCC('P','N','G',' ') || cc == FOURCC('p','n','g',' ');
 }
-
-static int ff_open_video(AviFile *f, const char *path) {
-    if (avformat_open_input(&f->ff_fmt, path, NULL, NULL) < 0) return 0;
-    if (avformat_find_stream_info(f->ff_fmt, NULL) < 0) { ff_close_video(f); return 0; }
-    const AVCodec *codec = NULL;
-    int si = av_find_best_stream(f->ff_fmt, AVMEDIA_TYPE_VIDEO, -1, -1, &codec, 0);
-    if (si < 0 || !codec) { ff_close_video(f); return 0; }
-    AVStream *st = f->ff_fmt->streams[si];
-    f->ff_dec = avcodec_alloc_context3(codec);
-    if (!f->ff_dec) { ff_close_video(f); return 0; }
-    if (avcodec_parameters_to_context(f->ff_dec, st->codecpar) < 0 ||
-        avcodec_open2(f->ff_dec, codec, NULL) < 0) {
-        ff_close_video(f);
-        return 0;
-    }
-    f->ff_frame = av_frame_alloc();
-    f->ff_pkt   = av_packet_alloc();
-    if (!f->ff_frame || !f->ff_pkt) { ff_close_video(f); return 0; }
-
-    int w = f->ff_dec->width;
-    int h = f->ff_dec->height;
-    if (w <= 0 || h <= 0) { ff_close_video(f); return 0; }
-
-    AVRational fr = av_guess_frame_rate(f->ff_fmt, st, NULL);
-    if (fr.num <= 0 || fr.den <= 0) { fr.num = 30; fr.den = 1; }
-    f->rate = (uint32_t)fr.num;
-    f->scale = (uint32_t)fr.den;
-    f->start = 0;
-    int64_t nframes = st->nb_frames;
-    if (nframes <= 0) {
-        double dur_s = 0.0;
-        if (st->duration != AV_NOPTS_VALUE && st->duration > 0)
-            dur_s = st->duration * av_q2d(st->time_base);
-        else if (f->ff_fmt->duration != AV_NOPTS_VALUE && f->ff_fmt->duration > 0)
-            dur_s = (double)f->ff_fmt->duration / (double)AV_TIME_BASE;
-        nframes = (int64_t)(dur_s * av_q2d(fr) + 0.5);
-    }
-    if (nframes <= 0) nframes = 1;
-    f->length = (uint32_t)nframes;
-
-    f->streamType = FOURCC('v', 'i', 'd', 's');
-    f->width = (uint32_t)w;
-    f->height = (uint32_t)h;
-    f->biSize = 40;
-    f->biWidth = (uint32_t)w;
-    f->biHeight = (uint32_t)h;
-    f->biPlanes = 1;
-    f->biBitCount = 24;
-    f->biCompression = 0;
-    int stride = ((w * 24 + 31) / 32) * 4;
-    f->biSizeImage = (uint32_t)(stride * h);
-    f->frameSize = (long)f->biSizeImage;
-    f->suggestedBufferSize = f->biSizeImage;
-    f->rcFrame[0] = 0; f->rcFrame[1] = 0;
-    f->rcFrame[2] = (uint32_t)w; f->rcFrame[3] = (uint32_t)h;
-    f->ff_stream_idx = si;
-    f->ff_cur_frame = -1;
-    f->ff_has_cached = 0;
-    f->ff_active = 1;
-    fprintf(stderr, "MMD FFmpeg video opened: %s (%dx%d, %.2f fps, %u frames, codec=%s)\n",
-            path, w, h, av_q2d(fr), f->length, codec->name);
+static int codec_is_jpeg(uint32_t cc) {
+    return cc == FOURCC('M','J','P','G') || cc == FOURCC('m','j','p','g') ||
+           cc == FOURCC('J','P','E','G') || cc == FOURCC('j','p','e','g');
+}
+static int codec_is_png(uint32_t cc) {
+    return cc == FOURCC('P','N','G',' ') || cc == FOURCC('p','n','g',' ');
+}
+static int ensure_frame_buf(AviFile *f, size_t need) {
+    if (need <= f->frameBufSize) return 1;
+    unsigned char *p = realloc(f->frameBuf, need);
+    if (!p) return 0;
+    f->frameBuf = p;
+    f->frameBufSize = need;
     return 1;
 }
-
-static void *ff_get_frame(AviFile *f, long lPos) {
-    if (!f || !f->ff_active) return NULL;
-    if (lPos < 0) lPos = 0;
-    if (lPos >= (long)f->length) lPos = (long)f->length - 1;
-    if (f->ff_has_cached && lPos == f->ff_cur_frame && f->frameBuf) {
-        return f->frameBuf;
-    }
-    AVStream *st = f->ff_fmt->streams[f->ff_stream_idx];
-    if (lPos < f->ff_cur_frame || f->ff_cur_frame < 0 || lPos > f->ff_cur_frame + 16) {
-        double sec = (double)lPos * (double)f->scale / (double)(f->rate ? f->rate : 30u);
-        int64_t ts = (int64_t)(sec / av_q2d(st->time_base));
-        if (st->start_time != AV_NOPTS_VALUE) ts += st->start_time;
-        av_seek_frame(f->ff_fmt, f->ff_stream_idx, ts, AVSEEK_FLAG_BACKWARD);
-        avcodec_flush_buffers(f->ff_dec);
-        f->ff_cur_frame = -1;
-    }
-
-    int got_frame = 0;
-    while (av_read_frame(f->ff_fmt, f->ff_pkt) >= 0) {
-        if (f->ff_pkt->stream_index == f->ff_stream_idx) {
-            if (avcodec_send_packet(f->ff_dec, f->ff_pkt) >= 0) {
-                while (avcodec_receive_frame(f->ff_dec, f->ff_frame) >= 0) {
-                    long idx = f->ff_cur_frame + 1;
-                    if (f->ff_frame->best_effort_timestamp != AV_NOPTS_VALUE) {
-                        int64_t rel = f->ff_frame->best_effort_timestamp;
-                        if (st->start_time != AV_NOPTS_VALUE) rel -= st->start_time;
-                        double sec = rel * av_q2d(st->time_base);
-                        if (sec >= 0.0) {
-                            idx = (long)(sec * (double)f->rate / (double)(f->scale ? f->scale : 1u) + 0.5);
-                        }
-                    }
-                    f->ff_cur_frame = idx;
-                    got_frame = 1;
-                    if (f->ff_cur_frame >= lPos) break;
-                }
-            }
-        }
-        av_packet_unref(f->ff_pkt);
-        if (got_frame && f->ff_cur_frame >= lPos) break;
-    }
-    if (!got_frame) return f->ff_has_cached ? f->frameBuf : NULL;
-
-    int w = (int)f->biWidth, h = (int)f->biHeight;
-    int stride = ((w * 24 + 31) / 32) * 4;
-    size_t need = 40u + (size_t)stride * (size_t)h;
-    if (need > f->frameBufSize) {
-        free(f->frameBuf);
-        f->frameBuf = malloc(need);
-        if (!f->frameBuf) { f->frameBufSize = 0; return NULL; }
-        f->frameBufSize = need;
-    }
-    unsigned char *buf = f->frameBuf;
+static void write_dib_header(unsigned char *buf, int w, int h, int stride) {
     memset(buf, 0, 40);
     *(uint32_t *)(buf + 0) = 40;
-    *(int32_t  *)(buf + 4) = w;
-    *(int32_t  *)(buf + 8) = h;
+    *(int32_t *)(buf + 4) = w;
+    *(int32_t *)(buf + 8) = h;
     *(uint16_t *)(buf + 12) = 1;
     *(uint16_t *)(buf + 14) = 24;
     *(uint32_t *)(buf + 16) = 0;
     *(uint32_t *)(buf + 20) = (uint32_t)(stride * h);
-
-    f->ff_sws = sws_getCachedContext(f->ff_sws,
-                                     f->ff_frame->width, f->ff_frame->height,
-                                     (enum AVPixelFormat)f->ff_frame->format,
-                                     w, h, AV_PIX_FMT_BGR24,
-                                     SWS_BILINEAR, NULL, NULL, NULL);
-    if (!f->ff_sws) return NULL;
-
-    uint8_t *dst_planes[4] = { buf + 40 + (size_t)(h - 1) * (size_t)stride, NULL, NULL, NULL };
-    int dst_strides[4]     = { -stride, 0, 0, 0 };
-    sws_scale(f->ff_sws, (const uint8_t *const *)f->ff_frame->data,
-              f->ff_frame->linesize, 0, f->ff_frame->height,
-              dst_planes, dst_strides);
-    f->ff_has_cached = 1;
+}
+struct mmd_jpeg_err { struct jpeg_error_mgr pub; jmp_buf jb; };
+static void mmd_jpeg_error_exit(j_common_ptr cinfo) {
+    struct mmd_jpeg_err *e = (struct mmd_jpeg_err *)cinfo->err;
+    longjmp(e->jb, 1);
+}
+static void *decode_jpeg_to_dib(AviFile *f, const unsigned char *data, size_t size) {
+    struct jpeg_decompress_struct cinfo;
+    struct mmd_jpeg_err jerr;
+    unsigned char *row = NULL;
+    memset(&cinfo, 0, sizeof(cinfo));
+    cinfo.err = jpeg_std_error(&jerr.pub);
+    jerr.pub.error_exit = mmd_jpeg_error_exit;
+    if (setjmp(jerr.jb)) {
+        free(row);
+        jpeg_destroy_decompress(&cinfo);
+        return NULL;
+    }
+    jpeg_create_decompress(&cinfo);
+    jpeg_mem_src(&cinfo, data, (unsigned long)size);
+    if (jpeg_read_header(&cinfo, TRUE) != JPEG_HEADER_OK) {
+        jpeg_destroy_decompress(&cinfo);
+        return NULL;
+    }
+    cinfo.out_color_space = JCS_RGB;
+    jpeg_start_decompress(&cinfo);
+    int w = (int)cinfo.output_width, h = (int)cinfo.output_height;
+    if (w <= 0 || h <= 0) { jpeg_destroy_decompress(&cinfo); return NULL; }
+    int stride = ((w * 24 + 31) / 32) * 4;
+    if (!ensure_frame_buf(f, 40 + (size_t)stride * h)) { jpeg_destroy_decompress(&cinfo); return NULL; }
+    row = (unsigned char *)malloc((size_t)w * 3);
+    if (!row) { jpeg_destroy_decompress(&cinfo); return NULL; }
+    unsigned char *buf = f->frameBuf;
+    write_dib_header(buf, w, h, stride);
+    for (int y = 0; y < h; y++) {
+        JSAMPROW rp[1] = { row };
+        jpeg_read_scanlines(&cinfo, rp, 1);
+        unsigned char *dst = buf + 40 + (size_t)(h - 1 - y) * stride;
+        for (int x = 0; x < w; x++) {
+            dst[x * 3 + 0] = row[x * 3 + 2];
+            dst[x * 3 + 1] = row[x * 3 + 1];
+            dst[x * 3 + 2] = row[x * 3 + 0];
+        }
+    }
+    jpeg_finish_decompress(&cinfo);
+    jpeg_destroy_decompress(&cinfo);
+    free(row);
+    f->biWidth = (uint32_t)w; f->biHeight = (uint32_t)h;
     return buf;
 }
-#endif
+static void *decode_png_to_dib(AviFile *f, const unsigned char *data, size_t size) {
+    png_image image;
+    memset(&image, 0, sizeof(image));
+    image.version = PNG_IMAGE_VERSION;
+    if (!png_image_begin_read_from_memory(&image, data, size)) return NULL;
+    image.format = PNG_FORMAT_RGB;
+    int w = (int)image.width, h = (int)image.height;
+    unsigned char *rgb = (unsigned char *)malloc(PNG_IMAGE_SIZE(image));
+    if (!rgb || !png_image_finish_read(&image, NULL, rgb, 0, NULL)) {
+        free(rgb); png_image_free(&image); return NULL;
+    }
+    png_image_free(&image);
+    int stride = ((w * 24 + 31) / 32) * 4;
+    if (!ensure_frame_buf(f, 40 + (size_t)stride * h)) { free(rgb); return NULL; }
+    unsigned char *buf = f->frameBuf;
+    write_dib_header(buf, w, h, stride);
+    for (int y = 0; y < h; y++) {
+        const unsigned char *src = rgb + (size_t)y * w * 3;
+        unsigned char *dst = buf + 40 + (size_t)(h - 1 - y) * stride;
+        for (int x = 0; x < w; x++) {
+            dst[x * 3 + 0] = src[x * 3 + 2];
+            dst[x * 3 + 1] = src[x * 3 + 1];
+            dst[x * 3 + 2] = src[x * 3 + 0];
+        }
+    }
+    free(rgb);
+    f->biWidth = (uint32_t)w; f->biHeight = (uint32_t)h;
+    return buf;
+}
 
 void AVIFileInit(void) { }
 void AVIFileExit(void) { }
@@ -332,8 +278,7 @@ int AVIFileOpenW(void *ppFile, const uint16_t *szFile, unsigned uMode) {
         }
     }
     if (!foundHdrl || !foundMovi || f->streamType != FOURCC('v', 'i', 'd', 's')) goto fail;
-    if (f->biCompression != 0 && f->biCompression != FOURCC('D', 'I', 'B', ' ')) {
-
+    if (!codec_supported(f->biCompression)) {
         goto fail;
     }
 
@@ -349,12 +294,6 @@ fail:
         if (f->fp) { fclose(f->fp); f->fp = NULL; }
         free(f->index); f->index = NULL; f->indexCount = 0;
         free(f->palette); f->palette = NULL; f->paletteEntries = 0;
-#ifdef MMD_FFMPEG_AVI
-        if (ff_open_video(f, path)) {
-            *(void **)ppFile = f;
-            return AVIERR_OK;
-        }
-#endif
         free(f);
     }
     return AVIERR_BADFORMAT;
@@ -490,11 +429,8 @@ unsigned AVIFileRelease(void *pFile) {
     AviFile *f = pFile;
     if (!f || f->magic != FOURCC('A', 'V', 'I', 'F')) return 0;
     if (--f->refs > 0) return f->refs;
-#ifdef MMD_FFMPEG_AVI
-    if (f->ff_active) ff_close_video(f);
-#endif
     if (f->fp) fclose(f->fp);
-    free(f->index); free(f->palette); free(f->frameBuf); free(f);
+    free(f->index); free(f->palette); free(f->frameBuf); free(f->rawBuf); free(f);
     return 0;
 }
 
@@ -562,7 +498,7 @@ void *AVIStreamGetFrameOpen(void *pStream, void *pInfo) {
     (void)pInfo;
     AviStream *s = pStream;
     if (!s || s->magic != FOURCC('S', 'T', 'R', 'M')) return NULL;
-    if (s->file->biCompression != 0 && s->file->biCompression != FOURCC('D', 'I', 'B', ' '))
+    if (!codec_supported(s->file->biCompression))
         return NULL;
     AviFrame *fr = calloc(1, sizeof(*fr));
     fr->magic = FOURCC('F', 'R', 'M', 'E');
@@ -584,9 +520,6 @@ void *AVIStreamGetFrame(void *pFrame, long lPos) {
     AviFrame *fr = pFrame;
     if (!fr || fr->magic != FOURCC('F', 'R', 'M', 'E')) return NULL;
     AviFile *f = fr->file;
-#ifdef MMD_FFMPEG_AVI
-    if (f->ff_active) return ff_get_frame(f, lPos);
-#endif
     if (lPos < 0 || lPos >= (long)f->length) return NULL;
 
     uint32_t chunkOffset = 0, chunkSize = 0;
@@ -613,6 +546,23 @@ void *AVIStreamGetFrame(void *pFrame, long lPos) {
     }
     if (!found) return NULL;
 
+    long filePos = (f->indexCount ? (long)chunkOffset + f->moviOffset - 4 : (long)chunkOffset);
+
+    if (f->biCompression != 0 && f->biCompression != FOURCC('D', 'I', 'B', ' ')) {
+        if (!chunkSize) return NULL;
+        if (chunkSize > f->rawBufSize) {
+            unsigned char *p = realloc(f->rawBuf, chunkSize);
+            if (!p) return NULL;
+            f->rawBuf = p;
+            f->rawBufSize = chunkSize;
+        }
+        fseek(f->fp, filePos, SEEK_SET);
+        if (fread(f->rawBuf, 1, chunkSize, f->fp) != chunkSize) return NULL;
+        if (codec_is_jpeg(f->biCompression)) return decode_jpeg_to_dib(f, f->rawBuf, chunkSize);
+        if (codec_is_png(f->biCompression)) return decode_png_to_dib(f, f->rawBuf, chunkSize);
+        return NULL;
+    }
+
     long palBytes = f->paletteEntries ? (long)f->paletteEntries * 4 : 0;
     size_t need = (size_t)f->biSize + (size_t)palBytes + (size_t)f->frameSize;
     if (need > f->frameBufSize) {
@@ -636,10 +586,8 @@ void *AVIStreamGetFrame(void *pFrame, long lPos) {
     *(uint32_t *)(buf + 36) = f->biClrImportant;
     if (palBytes && f->palette)
         memcpy(buf + f->biSize, f->palette, (size_t)palBytes);
-
-    long filePos = (f->indexCount ? (long)chunkOffset + f->moviOffset - 4 : (long)chunkOffset);
     fseek(f->fp, filePos, SEEK_SET);
-    if (fread(buf + f->biSize + palBytes, 1, f->frameSize, f->fp) != f->frameSize) return NULL;
+    if (fread(buf + f->biSize + palBytes, 1, f->frameSize, f->fp) != (size_t)f->frameSize) return NULL;
     return buf;
 }
 

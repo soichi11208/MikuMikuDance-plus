@@ -1,8 +1,5 @@
 #include <SDL.h>
 #include <d3d9.h>
-#ifndef _WIN32
-#include <wsi/native_d3d9.h>
-#endif
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
@@ -11,10 +8,8 @@
 #include <vector>
 #include <png.h>
 #include <jpeglib.h>
-#include "gdi_cairo.h"
-#ifdef MMD_VULKAN_BACKEND
+#include "gdi.h"
 #include "d3d9_switcher.h"
-#endif
 extern "C" void *mmd_native_window(void *);
 extern "C" void mmd_repaint_controls(void);
 extern "C" int mmd_w16_to_utf8(const unsigned short *w, char *out, int n);
@@ -146,16 +141,6 @@ HRESULT D3DXSaveSurfaceToFileW(const uint16_t *fileName, int fileFormat,
 void *mmd_d3d9_device_obj;
 static unsigned long presented_frames;
 
-static HRESULT native_window_blit(HWND window,const void *pixels,UINT width,
-    UINT height,INT pitch,D3DFORMAT format,const RECT *src,const RECT *dst) {
-  if (format!=D3DFMT_X8R8G8B8 && format!=D3DFMT_A8R8G8B8) return D3DERR_INVALIDCALL;
-  static_assert(sizeof(RECT)==4*sizeof(int32_t),"native RECT width");
-  return mmd_gdi_present_pixels(reinterpret_cast<void *>(window),
-      static_cast<const unsigned char *>(pixels),width,height,pitch,
-      reinterpret_cast<const int32_t *>(src),reinterpret_cast<const int32_t *>(dst))
-      ? D3D_OK : D3DERR_INVALIDCALL;
-}
-
 static void capture_frame(IDirect3DDevice9 *device)
 {
   static bool captured;
@@ -192,26 +177,17 @@ static void capture_frame(IDirect3DDevice9 *device)
   if (FAILED(hr)) std::fprintf(stderr,"MMD frame capture readback: %08x\n",unsigned(hr));
   if (readback) readback->Release(); if (resolved) resolved->Release(); back->Release();
 }
-#ifdef MMD_VULKAN_BACKEND
 IDirect3D9 *Direct3DCreate9(UINT sdkVersion) {
   return mmd_create_proxy_d3d9(sdkVersion);
 }
-#endif
 
 unsigned long mmd_native_presented_frames(void) { return presented_frames; }
 int mmd_native_present(void *object,const void *source,const void *destination,
                        void *window,const void *dirty) {
   auto device=static_cast<IDirect3DDevice9 *>(object);
   capture_frame(device);
-#ifdef MMD_VULKAN_BACKEND
   HRESULT hr=mmd_proxy_present(device, static_cast<const RECT *>(source),
       static_cast<const RECT *>(destination), window, static_cast<const RGNDATA *>(dirty));
-#else
-  HWND native=window?reinterpret_cast<HWND>(mmd_native_window(window)):nullptr;
-  if (window && !native) return D3DERR_INVALIDCALL;
-  HRESULT hr=device->Present(static_cast<const RECT *>(source),
-      static_cast<const RECT *>(destination),native,static_cast<const RGNDATA *>(dirty));
-#endif
   if (SUCCEEDED(hr)) presented_frames++;
   if (SUCCEEDED(hr)) mmd_repaint_controls();
   if (std::getenv("MMD_D3DTRACE"))
@@ -220,15 +196,7 @@ int mmd_native_present(void *object,const void *source,const void *destination,
 }
 int mmd_native_reset(void *object,void *parameters) {
   auto original=static_cast<D3DPRESENT_PARAMETERS *>(parameters);
-#ifdef MMD_VULKAN_BACKEND
   return mmd_proxy_reset(static_cast<IDirect3DDevice9 *>(object), original);
-#else
-  D3DPRESENT_PARAMETERS native=*original;
-  native.hDeviceWindow=reinterpret_cast<HWND>(mmd_native_window(original->hDeviceWindow));
-  HRESULT hr=static_cast<IDirect3DDevice9 *>(object)->Reset(&native);
-  HWND window=original->hDeviceWindow; *original=native; original->hDeviceWindow=window;
-  return hr;
-#endif
 }
 int mmd_native_create_texture(void *object,unsigned width,unsigned height,unsigned levels,
   unsigned usage,unsigned format,unsigned pool,void **out,void **shared) {
@@ -274,7 +242,6 @@ int mmd_native_create_device(void *self, unsigned adapter, unsigned type,
                             void *window, unsigned flags, void *params, void **out) {
   if (!self || !params || !out) return D3DERR_INVALIDCALL;
   auto pp = static_cast<D3DPRESENT_PARAMETERS *>(params);
-#ifdef MMD_VULKAN_BACKEND
   auto d3d = static_cast<IDirect3D9 *>(self);
   void *mmdWin = window ? window : reinterpret_cast<void *>(pp->hDeviceWindow);
   IDirect3DDevice9 *device = nullptr;
@@ -282,26 +249,5 @@ int mmd_native_create_device(void *self, unsigned adapter, unsigned type,
   *out = device;
   mmd_d3d9_device_obj = device;
   return hr;
-#else
-  D3DPRESENT_PARAMETERS native = *pp;
-  HWND handle = window ? reinterpret_cast<HWND>(mmd_native_window(window)) : nullptr;
-  HWND originalDeviceWindow = pp->hDeviceWindow;
-  native.hDeviceWindow = originalDeviceWindow
-      ? reinterpret_cast<HWND>(mmd_native_window(originalDeviceWindow)) : nullptr;
-  if ((window && !handle) || (originalDeviceWindow && !native.hDeviceWindow))
-    return D3DERR_INVALIDCALL;
-  auto d3d = static_cast<IDirect3D9 *>(self);
-  D3D9NativeSetWindowBlitCallback(native_window_blit);
-  IDirect3DDevice9 *device = nullptr;
-  HRESULT hr = d3d->CreateDevice(adapter, D3DDEVTYPE(type), handle, flags, &native, &device);
-
-  *pp = native;
-  pp->hDeviceWindow = originalDeviceWindow;
-  *out = device;
-  mmd_d3d9_device_obj = device;
-  std::fprintf(stderr, "MMD DXVK CreateDevice: %08x device=%p size=%ux%u\n",
-    unsigned(hr), static_cast<void *>(device), native.BackBufferWidth, native.BackBufferHeight);
-  return hr;
-#endif
 }
 }

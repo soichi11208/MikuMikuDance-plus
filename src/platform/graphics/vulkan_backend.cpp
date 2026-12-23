@@ -922,7 +922,7 @@ struct VkD3D9Backend::Impl {
 
     void prepareDrawAndBind(const MmdD3D9State &st, D3DPRIMITIVETYPE primType,
                             VkSurfHandle *rt, VkSurfHandle *ds) {
-        bool isEffect = st.effect.active && (st.hasCustomVS || st.hasCustomPS);
+        bool isEffect = (st.effect.active != 0);
 
         VkTexHandle *boundTex[3] = {st.textures[0], st.textures[1], st.textures[2]};
         bool needSelfCopy = false;
@@ -1204,7 +1204,6 @@ bool VkD3D9Backend::init(uint32_t backBufferWidth, uint32_t backBufferHeight) {
     vkEnumeratePhysicalDevices(m_impl->instance, &devCount, devs.data());
 
     const char *filter = std::getenv("MMD_VK_DEVICE");
-    if (!filter || !*filter) filter = std::getenv("DXVK_FILTER_DEVICE_NAME");
 
     VkPhysicalDevice chosen = VK_NULL_HANDLE;
     VkPhysicalDeviceProperties chosenProps = {};

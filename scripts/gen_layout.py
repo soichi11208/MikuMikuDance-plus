@@ -10,6 +10,7 @@ import glob
 import json
 import os
 import re
+import shlex
 import shutil
 import struct
 import subprocess
@@ -58,6 +59,7 @@ def main():
     ap.add_argument('--cc', default='gcc')
     ap.add_argument('--readelf', default='readelf')
     args = ap.parse_args()
+    cc_cmd = shlex.split(args.cc)
 
     app_obj_dir = Path(args.app_obj_dir).resolve()
     crt_thunks_dir = Path(args.crt_thunks_dir).resolve() if args.crt_thunks_dir else None
@@ -127,7 +129,7 @@ def main():
         placed.append((va - CODE_SHIFT, f'KEEP(*(.original_thunk.{va:x}))', 5))
     src_s = out_dir / 'original_thunks.S'
     src_s.write_text(asm)
-    subprocess.run([args.cc, '-c', str(src_s), '-o', str(out_dir / 'original_thunks.o')], check=True)
+    subprocess.run([*cc_cmd, '-c', str(src_s), '-o', str(out_dir / 'original_thunks.o')], check=True)
 
     IMG_LO, IMG_HI = 0x140000000, 0x1401a6000
     def newva(v: int):
@@ -151,7 +153,7 @@ def main():
         else:
             blob_path = blob_dir / fname
         blob_asm = f'.section .blob_{tag},"aw",@progbits\n.incbin "{blob_path}"\n.section .note.GNU-stack,"",@progbits\n'
-        subprocess.run([args.cc, '-x', 'assembler', '-c', '-o', str(out_dir / f'blob_{tag}.o'), '-'],
+        subprocess.run([*cc_cmd, '-x', 'assembler', '-c', '-o', str(out_dir / f'blob_{tag}.o'), '-'],
                        input=blob_asm.encode(), check=True)
 
     data_tail = DATA_END - (0x140141000 + DATA_TAIL_OFF)
@@ -170,7 +172,7 @@ def main():
         placed.append((orig_va - CODE_SHIFT, f'KEEP(*(.tramp.{orig_va:x}))', 5))
     tramp_s = out_dir / 'tramp.S'
     tramp_s.write_text(tramp_asm)
-    subprocess.run([args.cc, '-c', str(tramp_s), '-o', str(out_dir / 'tramp.o')], check=True)
+    subprocess.run([*cc_cmd, '-c', str(tramp_s), '-o', str(out_dir / 'tramp.o')], check=True)
 
     placed.sort(key=lambda item: item[0])
     img_end = align(max(va + sz for va, _, sz in placed))

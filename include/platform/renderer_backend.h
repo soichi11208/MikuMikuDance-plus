@@ -9,15 +9,10 @@ extern "C" {
 
 typedef enum {
     MMD_RENDERER_VULKAN = 0,
-    MMD_RENDERER_DXVK   = 1,
 } MmdRendererMode;
 
 int  mmd_renderer_get_mode(void);
-void mmd_renderer_request_mode(int mode);
 const char *mmd_renderer_mode_name(int mode);
-
-#define MMD_CMD_RENDERER_VULKAN 9901u
-#define MMD_CMD_RENDERER_DXVK   9902u
 
 typedef struct MmdEffectUniforms {
     float matLightViewProj[16];

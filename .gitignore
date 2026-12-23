@@ -1,7 +1,5 @@
 /build*/
 /third_party/win64/
-/subprojects/.wraplock
-/subprojects/packagecache/
 /Data
 /UserFile
 
@@ -10,3 +8,4 @@ __pycache__/
 *.py[cod]
 .DS_Store
 *.swp
+/third_party/fltk-linux/

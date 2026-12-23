@@ -1,9 +1,4 @@
 #include <d3d9.h>
-#ifdef _WIN32
-#include <d3dcompiler.h>
-#else
-#include <vkd3d_shader.h>
-#endif
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -61,16 +56,6 @@ struct Technique {
   std::vector<Pass> passes;
 };
 
-struct CtabEntry {
-  std::string name;
-  uint16_t regSet;
-  uint16_t regIdx;
-  uint16_t regCount;
-  uint16_t cls;
-  uint16_t rows;
-  uint16_t cols;
-};
-
 struct Effect {
   void **vt;
   int refs;
@@ -82,11 +67,6 @@ struct Effect {
   std::string currentTechnique;
   int activePass = -1;
   IDirect3DStateBlock9 *savedState = nullptr;
-
-  std::map<std::string, IDirect3DVertexShader9 *> vsCache;
-  std::map<std::string, IDirect3DPixelShader9 *> psCache;
-
-  std::map<std::string, std::vector<CtabEntry> > ctabCache;
   std::string source;
 };
 
@@ -102,42 +82,6 @@ std::string stripComments(const std::string &s) {
     }
   }
   return out;
-}
-
-bool findFuncBody(const std::string &src, const std::string &name,
-                  std::string &body) {
-  std::string pat = name + "(";
-  size_t pos = src.find(pat);
-  if (pos == std::string::npos) return false;
-
-  size_t open = src.find('(', pos);
-  int depth = 0;
-  size_t close = std::string::npos;
-  for (size_t i = open; i < src.size(); i++) {
-    if (src[i] == '(') depth++;
-    else if (src[i] == ')') { if (--depth == 0) { close = i; break; } }
-  }
-  if (close == std::string::npos) return false;
-  size_t brace = src.find('{', close);
-  if (brace == std::string::npos) return false;
-  depth = 0;
-  for (size_t i = brace; i < src.size(); i++) {
-    if (src[i] == '{') depth++;
-    else if (src[i] == '}') { if (--depth == 0) { body = src.substr(brace, i - brace + 1); return true; } }
-  }
-  return false;
-}
-
-bool wordIn(const std::string &text, const std::string &word) {
-  size_t p = 0;
-  while ((p = text.find(word, p)) != std::string::npos) {
-    bool before = p == 0 || !(std::isalnum((unsigned char)text[p - 1]) || text[p - 1] == '_');
-    size_t after = p + word.size();
-    bool afterOk = after >= text.size() || !(std::isalnum((unsigned char)text[after]) || text[after] == '_');
-    if (before && afterOk) return true;
-    p = after;
-  }
-  return false;
 }
 
 void parseEffect(const std::string &src, Effect &eff) {
@@ -363,160 +307,6 @@ void parseEffect(const std::string &src, Effect &eff) {
   }
 }
 
-std::vector<CtabEntry> parseCtab(const void *code, size_t size) {
-  std::vector<CtabEntry> result;
-  if (!code || size < 16) return result;
-  const unsigned char *bytes = static_cast<const unsigned char *>(code);
-  const DWORD *words = static_cast<const DWORD *>(code);
-  size_t nwords = size / 4;
-
-  for (size_t i = 1; i < nwords;) {
-    DWORD tok = words[i];
-    if ((tok & 0xffffu) == 0xfffeu) {
-      size_t count = (tok >> 16) & 0x7fffu;
-      if (i + 1 + count <= nwords && count >= 8 && words[i + 1] == 0x42415443u ) {
-        const unsigned char *base = bytes + (i + 2) * 4;
-        size_t ctabLen = (count - 1) * 4;
-        if (ctabLen >= 28) {
-          uint32_t nconsts = 0, cinfoOff = 0;
-          std::memcpy(&nconsts, base + 12, 4);
-          std::memcpy(&cinfoOff, base + 16, 4);
-          for (uint32_t c = 0; c < nconsts; c++) {
-            size_t off = cinfoOff + size_t(c) * 20;
-            if (off + 20 > ctabLen) break;
-            uint32_t nameOff = 0, typeOff = 0;
-            uint16_t rset = 0, ridx = 0, rcnt = 0;
-            std::memcpy(&nameOff, base + off + 0, 4);
-            std::memcpy(&rset, base + off + 4, 2);
-            std::memcpy(&ridx, base + off + 6, 2);
-            std::memcpy(&rcnt, base + off + 8, 2);
-            std::memcpy(&typeOff, base + off + 12, 4);
-            if (nameOff >= ctabLen || typeOff + 8 > ctabLen) continue;
-            CtabEntry ce{};
-            ce.name = reinterpret_cast<const char *>(base + nameOff);
-            ce.regSet = rset;
-            ce.regIdx = ridx;
-            ce.regCount = rcnt;
-            std::memcpy(&ce.cls, base + typeOff + 0, 2);
-            std::memcpy(&ce.rows, base + typeOff + 4, 2);
-            std::memcpy(&ce.cols, base + typeOff + 6, 2);
-            result.push_back(ce);
-          }
-        }
-        break;
-      }
-      i += 1 + count;
-    } else {
-      break;
-    }
-  }
-  return result;
-}
-
-bool compileShader(Effect *eff, const std::string &profile, const std::string &entry,
-                   IDirect3DVertexShader9 **vsOut, IDirect3DPixelShader9 **psOut) {
-  std::string key = profile + ":" + entry;
-  if (vsOut && eff->vsCache.count(key)) { *vsOut = eff->vsCache[key]; return true; }
-  if (psOut && eff->psCache.count(key)) { *psOut = eff->psCache[key]; return true; }
-  bool isVS = profile[0] == 'v';
-#ifdef _WIN32
-  ID3DBlob *codeBlob = nullptr;
-  ID3DBlob *errBlob = nullptr;
-  HRESULT chr = D3DCompile(eff->source.data(), eff->source.size(), nullptr,
-                           nullptr, nullptr, entry.c_str(), profile.c_str(),
-                           0, 0, &codeBlob, &errBlob);
-  if (errBlob) {
-    if (FAILED(chr)) {
-      std::fprintf(stderr, "MMD effect D3DCompile %s %s failed: %.*s\n",
-                   profile.c_str(), entry.c_str(),
-                   (int)errBlob->GetBufferSize(),
-                   static_cast<const char *>(errBlob->GetBufferPointer()));
-    }
-    errBlob->Release();
-  }
-  if (FAILED(chr) || !codeBlob || !codeBlob->GetBufferSize()) {
-    if (codeBlob) codeBlob->Release();
-    return false;
-  }
-  const void *bcData = codeBlob->GetBufferPointer();
-  size_t bcSize = codeBlob->GetBufferSize();
-  eff->ctabCache[key] = parseCtab(bcData, bcSize);
-  HRESULT hr;
-  if (isVS) {
-    IDirect3DVertexShader9 *sh = nullptr;
-    hr = eff->device->CreateVertexShader(static_cast<const DWORD *>(bcData), &sh);
-    if (SUCCEEDED(hr) && sh) { eff->vsCache[key] = sh; if (vsOut) *vsOut = sh; }
-    else if (vsOut) *vsOut = nullptr;
-  } else {
-    IDirect3DPixelShader9 *sh = nullptr;
-    hr = eff->device->CreatePixelShader(static_cast<const DWORD *>(bcData), &sh);
-    if (SUCCEEDED(hr) && sh) { eff->psCache[key] = sh; if (psOut) *psOut = sh; }
-    else if (psOut) *psOut = nullptr;
-  }
-  codeBlob->Release();
-  return SUCCEEDED(hr);
-#else
-  struct vkd3d_shader_hlsl_source_info hlsl = {.type = VKD3D_SHADER_STRUCTURE_TYPE_HLSL_SOURCE_INFO};
-  hlsl.entry_point = entry.c_str();
-  hlsl.profile = profile.c_str();
-  struct vkd3d_shader_compile_info info = {.type = VKD3D_SHADER_STRUCTURE_TYPE_COMPILE_INFO};
-  info.next = &hlsl;
-  info.source.code = eff->source.data();
-  info.source.size = eff->source.size();
-  info.source_type = VKD3D_SHADER_SOURCE_HLSL;
-  info.target_type = VKD3D_SHADER_TARGET_D3D_BYTECODE;
-  info.log_level = VKD3D_SHADER_LOG_ERROR;
-  struct vkd3d_shader_code out = {0};
-  char *msgs = NULL;
-  int rc = vkd3d_shader_compile(&info, &out, &msgs);
-  if (msgs) {
-    std::fprintf(stderr, "MMD effect compile %s %s failed: %s\n", profile.c_str(), entry.c_str(), msgs);
-    vkd3d_shader_free_messages(msgs);
-  }
-  if (rc != 0 || !out.size) return false;
-  eff->ctabCache[key] = parseCtab(out.code, out.size);
-  HRESULT hr;
-  if (isVS) {
-    IDirect3DVertexShader9 *sh = NULL;
-    hr = eff->device->CreateVertexShader((const DWORD *)out.code, &sh);
-    if (SUCCEEDED(hr) && sh) { eff->vsCache[key] = sh; if (vsOut) *vsOut = sh; }
-    else if (vsOut) *vsOut = NULL;
-  } else {
-    IDirect3DPixelShader9 *sh = NULL;
-    hr = eff->device->CreatePixelShader((const DWORD *)out.code, &sh);
-    if (SUCCEEDED(hr) && sh) { eff->psCache[key] = sh; if (psOut) *psOut = sh; }
-    else if (psOut) *psOut = NULL;
-  }
-  vkd3d_shader_free_shader_code(&out);
-  return SUCCEEDED(hr);
-#endif
-}
-
-void uploadConstants(Effect *eff, const std::string &profile, const std::string &entry,
-                     bool isVS) {
-  std::string key = profile + ":" + entry;
-  auto cit = eff->ctabCache.find(key);
-  if (cit == eff->ctabCache.end()) return;
-  for (const CtabEntry &ce : cit->second) {
-    if (ce.regSet != 2  || ce.regCount == 0) continue;
-    auto pit = eff->paramIndex.find(ce.name);
-    if (pit == eff->paramIndex.end()) continue;
-    const Param &pr = eff->params[pit->second];
-    float buf[16] = {};
-    if (pr.kind == Param::MAT4 && ce.cls == 3 ) {
-
-      for (int r = 0; r < 4; r++)
-        for (int c = 0; c < 4; c++)
-          buf[c * 4 + r] = pr.value[r * 4 + c];
-    } else {
-      std::memcpy(buf, pr.value, sizeof(buf));
-    }
-    unsigned int vecs = std::min<unsigned int>(ce.regCount, 4u);
-    if (isVS) eff->device->SetVertexShaderConstantF(ce.regIdx, buf, vecs);
-    else eff->device->SetPixelShaderConstantF(ce.regIdx, buf, vecs);
-  }
-}
-
 long eff_qi(void *self, const void *iid, void **out) {
   (void)iid;
   if (!out) return E_POINTER;
@@ -529,8 +319,6 @@ long eff_release(void *self) {
   int n = --e->refs;
   if (n <= 0) {
     if (e->savedState) { e->savedState->Release(); e->savedState = nullptr; }
-    for (auto &kv : e->vsCache) kv.second->Release();
-    for (auto &kv : e->psCache) kv.second->Release();
     delete e;
   }
   return n;
@@ -687,20 +475,6 @@ long eff_beginpass(void *self, unsigned int pass) {
   if (!tec || pass >= tec->passes.size()) return S_OK;
   e->activePass = (int)pass;
   const Pass &ps = tec->passes[pass];
-  if (!ps.vsEntry.empty()) {
-    IDirect3DVertexShader9 *vs = NULL;
-    if (compileShader(e, ps.vsProfile, ps.vsEntry, &vs, NULL) && vs) {
-      e->device->SetVertexShader(vs);
-      uploadConstants(e, ps.vsProfile, ps.vsEntry, true);
-    }
-  }
-  if (!ps.psEntry.empty()) {
-    IDirect3DPixelShader9 *psh = NULL;
-    if (compileShader(e, ps.psProfile, ps.psEntry, NULL, &psh) && psh) {
-      e->device->SetPixelShader(psh);
-      uploadConstants(e, ps.psProfile, ps.psEntry, false);
-    }
-  }
   for (auto &st : ps.states) {
     if (st.kind == 0) e->device->SetTextureStageState(st.stage, D3DTSS_COLOROP, (DWORD)st.value);
     else if (st.kind == 1) e->device->SetTextureStageState(st.stage, D3DTSS_ALPHAOP, (DWORD)st.value);
@@ -724,14 +498,6 @@ long eff_beginpass(void *self, unsigned int pass) {
 long eff_commitchanges(void *self) {
   Effect *e = asEffect(self);
   if (e->activePass < 0) return S_OK;
-  for (auto &t : e->techniques) {
-    if (t.name == e->currentTechnique && (size_t)e->activePass < t.passes.size()) {
-      const Pass &ps = t.passes[e->activePass];
-      if (!ps.vsEntry.empty()) uploadConstants(e, ps.vsProfile, ps.vsEntry, true);
-      if (!ps.psEntry.empty()) uploadConstants(e, ps.psProfile, ps.psEntry, false);
-      break;
-    }
-  }
 #ifdef MMD_VULKAN_BACKEND
   syncVulkanEffect(e);
 #endif

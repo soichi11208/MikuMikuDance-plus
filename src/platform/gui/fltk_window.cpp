@@ -1,6 +1,5 @@
 #include "fltk_window.h"
 #ifdef MMD_VULKAN_BACKEND
-#include "renderer_backend.h"
 #endif
 
 #include <FL/Fl.H>
@@ -24,8 +23,17 @@
 #include <FL/platform.H>
 #endif
 
-#include <cairo.h>
-#include <glib.h>
+#include "gdi_surface.h"
+#ifdef _WIN32
+#include <windows.h>
+typedef wchar_t mmd_wchar;
+#else
+typedef uint16_t mmd_wchar;
+extern "C" int MultiByteToWideChar(unsigned cp, unsigned flags, const char *input, int length,
+                                   uint16_t *output, int capacity);
+extern "C" int WideCharToMultiByte(unsigned cp, unsigned flags, const uint16_t *input, int length,
+                                   char *output, int capacity, const char *default_char, int *used_default);
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -48,7 +56,6 @@ extern "C" long long mmd_SendMessageA(void *hw, unsigned msg, unsigned long long
 
 namespace {
 
-constexpr unsigned kWM_MOVE          = 0x0003;
 constexpr unsigned kWM_SIZE          = 0x0005;
 constexpr unsigned kWM_SETFOCUS      = 0x0007;
 constexpr unsigned kWM_KILLFOCUS     = 0x0008;
@@ -107,29 +114,32 @@ static unsigned mouse_mk_flags() {
 
 static std::string to_utf8(const char *s) {
     if (!s || !*s) return {};
-    size_t len = std::strlen(s);
-    if (g_utf8_validate(s, (gssize)len, nullptr)) {
-        return std::string(s, len);
-    }
-    gsize written = 0;
-    gchar *out = g_convert_with_fallback(s, (gssize)len, "UTF-8", "CP932",
-                                         "?", nullptr, &written, nullptr);
-    if (!out) return std::string(s, len);
-    std::string res(out, written);
-    g_free(out);
-    return res;
+    int wn = MultiByteToWideChar(65001, 8, s, -1, nullptr, 0);
+    if (wn > 0) return std::string(s);
+    wn = MultiByteToWideChar(932, 0, s, -1, nullptr, 0);
+    if (wn <= 0) return std::string(s);
+    std::vector<mmd_wchar> w((size_t)wn);
+    if (MultiByteToWideChar(932, 0, s, -1, w.data(), wn) <= 0) return std::string(s);
+    int n = WideCharToMultiByte(65001, 0, w.data(), -1, nullptr, 0, nullptr, nullptr);
+    if (n <= 0) return std::string(s);
+    std::string out((size_t)n, '\0');
+    WideCharToMultiByte(65001, 0, w.data(), -1, out.data(), n, nullptr, nullptr);
+    if (!out.empty() && out.back() == '\0') out.pop_back();
+    return out;
 }
 
 static std::string to_cp932(const char *s) {
     if (!s || !*s) return {};
-    size_t len = std::strlen(s);
-    gsize written = 0;
-    gchar *out = g_convert_with_fallback(s, (gssize)len, "CP932", "UTF-8",
-                                         "?", nullptr, &written, nullptr);
-    if (!out) return std::string(s, len);
-    std::string res(out, written);
-    g_free(out);
-    return res;
+    int wn = MultiByteToWideChar(65001, 8, s, -1, nullptr, 0);
+    if (wn <= 0) return std::string(s);
+    std::vector<mmd_wchar> w((size_t)wn);
+    if (MultiByteToWideChar(65001, 8, s, -1, w.data(), wn) <= 0) return std::string(s);
+    int n = WideCharToMultiByte(932, 0, w.data(), -1, nullptr, 0, "?", nullptr);
+    if (n <= 0) return std::string(s);
+    std::string out((size_t)n, '\0');
+    WideCharToMultiByte(932, 0, w.data(), -1, out.data(), n, "?", nullptr);
+    if (!out.empty() && out.back() == '\0') out.pop_back();
+    return out;
 }
 
 static int fltk_to_vk(int key) {
@@ -445,7 +455,7 @@ class MmdCanvas : public Fl_Widget {
 public:
     void *top_hwnd;
     int cw, ch;
-    cairo_surface_t *gdi_surf = nullptr;
+    MmdGdiSurface *gdi_surf = nullptr;
     std::vector<uint8_t> gdi_rgb;
     bool gdi_dirty = true;
     int last_phys_x = 0, last_phys_y = 0;
@@ -458,22 +468,24 @@ public:
     }
 
     ~MmdCanvas() override {
-        if (gdi_surf) cairo_surface_destroy(gdi_surf);
+        if (gdi_surf) mmd_gdi_surface_destroy(gdi_surf);
     }
 
     void alloc_gdi(int W, int H) {
         W = std::max(W, 1);
         H = std::max(H, 1);
-        cairo_surface_t *ns = cairo_image_surface_create(CAIRO_FORMAT_RGB24, W, H);
-        cairo_t *cr = cairo_create(ns);
-        cairo_set_source_rgb(cr, 0.16, 0.18, 0.21);
-        cairo_paint(cr);
+        MmdGdiSurface *ns = mmd_gdi_surface_create(W, H, 0x00292E36u);
+        if (!ns) return;
         if (gdi_surf) {
-            cairo_set_source_surface(cr, gdi_surf, 0, 0);
-            cairo_paint(cr);
-            cairo_surface_destroy(gdi_surf);
+            int ow = std::min(W, gdi_surf->width);
+            int oh = std::min(H, gdi_surf->height);
+            for (int y = 0; y < oh; y++) {
+                std::memcpy(ns->pixels + (size_t)y * (ns->stride / 4),
+                            gdi_surf->pixels + (size_t)y * (gdi_surf->stride / 4),
+                            (size_t)ow * 4);
+            }
+            mmd_gdi_surface_destroy(gdi_surf);
         }
-        cairo_destroy(cr);
         gdi_surf = ns;
         cw = W;
         ch = H;
@@ -494,22 +506,21 @@ public:
         if (cy < 0) cy = 0;
         if (cx >= cw) cx = cw - 1;
         if (cy >= ch) cy = ch - 1;
-        cairo_surface_flush(gdi_surf);
-        const uint8_t *data = cairo_image_surface_get_data(gdi_surf);
-        int stride = cairo_image_surface_get_stride(gdi_surf);
-        const uint8_t *px = data + cy * stride + cx * 4;
-        return (px[2] * 299 + px[1] * 587 + px[0] * 114) / 1000;
+        uint32_t p = gdi_surf->pixels[(size_t)cy * (size_t)(gdi_surf->stride / 4) + (size_t)cx];
+        int r = (int)((p >> 16) & 0xffu);
+        int g = (int)((p >> 8) & 0xffu);
+        int b = (int)(p & 0xffu);
+        return (r * 299 + g * 587 + b * 114) / 1000;
     }
 
     void sync_gdi_rgb() {
         if (!gdi_dirty || !gdi_surf) return;
-        cairo_surface_flush(gdi_surf);
-        const uint8_t *src = cairo_image_surface_get_data(gdi_surf);
-        int stride = cairo_image_surface_get_stride(gdi_surf);
+        const uint8_t *src = (const uint8_t *)gdi_surf->pixels;
+        int stride = gdi_surf->stride;
         gdi_rgb.resize((size_t)cw * ch * 3);
         uint8_t *dst = gdi_rgb.data();
         for (int row = 0; row < ch; row++) {
-            const uint8_t *s = src + row * stride;
+            const uint8_t *s = src + (size_t)row * stride;
             uint8_t *d = dst + (size_t)row * cw * 3;
             for (int col = 0; col < cw; col++) {
                 d[col * 3 + 0] = s[col * 4 + 2];
@@ -1176,16 +1187,6 @@ static std::vector<MenuCbData *> g_menu_cbs;
 static void on_menu_cb(Fl_Widget *, void *ud) {
     auto *d = static_cast<MenuCbData *>(ud);
     if (!d) return;
-#ifdef MMD_VULKAN_BACKEND
-    if (d->id == MMD_CMD_RENDERER_VULKAN) {
-        mmd_renderer_request_mode(MMD_RENDERER_VULKAN);
-        return;
-    }
-    if (d->id == MMD_CMD_RENDERER_DXVK) {
-        mmd_renderer_request_mode(MMD_RENDERER_DXVK);
-        return;
-    }
-#endif
     if (d->id == MMD_CMD_THEME_DARK) {
         mmd_fltk_set_dark_mode(1);
         return;
@@ -2019,24 +2020,6 @@ void mmd_fltk_rebuild_menu(void *top_hwnd, const mmd_fltk_menu_entry *entries,
         g_menu_cbs.push_back(cb);
         mb->add(u.c_str(), 0, on_menu_cb, cb, flags);
     }
-#ifdef MMD_VULKAN_BACKEND
-    {
-        int mode = mmd_renderer_get_mode();
-        auto *cbVk = new MenuCbData{top_hwnd, MMD_CMD_RENDERER_VULKAN};
-        auto *cbDx = new MenuCbData{top_hwnd, MMD_CMD_RENDERER_DXVK};
-        g_menu_cbs.push_back(cbVk);
-        g_menu_cbs.push_back(cbDx);
-        mb->add("レンダラー(&R)/Vulkan (Native)", 0, on_menu_cb, cbVk,
-                FL_MENU_RADIO | (mode == MMD_RENDERER_VULKAN ? FL_MENU_VALUE : 0));
-#ifdef _WIN32
-        mb->add("レンダラー(&R)/DirectX 9 (Native)", 0, on_menu_cb, cbDx,
-                FL_MENU_RADIO | (mode == MMD_RENDERER_DXVK ? FL_MENU_VALUE : 0));
-#else
-        mb->add("レンダラー(&R)/DirectX 9 (DXVK)", 0, on_menu_cb, cbDx,
-                FL_MENU_RADIO | (mode == MMD_RENDERER_DXVK ? FL_MENU_VALUE : 0));
-#endif
-    }
-#endif
     {
         init_default_dark_mode();
         auto *cbDark = new MenuCbData{top_hwnd, MMD_CMD_THEME_DARK};
@@ -2050,31 +2033,6 @@ void mmd_fltk_rebuild_menu(void *top_hwnd, const mmd_fltk_menu_entry *entries,
     }
     mb->redraw();
 }
-
-#ifdef MMD_VULKAN_BACKEND
-void mmd_fltk_update_renderer_menu(int active_mode) {
-    for (auto &kv : g_top_map) {
-        MmdMainWin *win = kv.second;
-        if (!win || !win->menubar) continue;
-        Fl_Menu_Bar *mb = win->menubar;
-        const Fl_Menu_Item *vkItem = mb->find_item("レンダラー(&R)/Vulkan (Native)");
-#ifdef _WIN32
-        const Fl_Menu_Item *dxItem = mb->find_item("レンダラー(&R)/DirectX 9 (Native)");
-#else
-        const Fl_Menu_Item *dxItem = mb->find_item("レンダラー(&R)/DirectX 9 (DXVK)");
-#endif
-        if (vkItem) {
-            if (active_mode == MMD_RENDERER_VULKAN) const_cast<Fl_Menu_Item *>(vkItem)->setonly();
-            else const_cast<Fl_Menu_Item *>(vkItem)->clear();
-        }
-        if (dxItem) {
-            if (active_mode == MMD_RENDERER_DXVK) const_cast<Fl_Menu_Item *>(dxItem)->setonly();
-            else const_cast<Fl_Menu_Item *>(dxItem)->clear();
-        }
-        mb->redraw();
-    }
-}
-#endif
 
 void *mmd_fltk_get_gdi_surface(void *top_hwnd, int *out_w, int *out_h) {
     auto tit = g_top_map.find(top_hwnd);
