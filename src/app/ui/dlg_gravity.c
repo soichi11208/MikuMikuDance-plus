@@ -96,8 +96,7 @@ uint64_t mmd_dlg_gravity(HWND wnd, int arg, uint64_t n, HWND hwnd0)
               s_val0 = 0;
               s_f1 = s_f4 * fy * 10.0f;
               s_f2 = s_f5 * fy * 10.0f;
-              ptr = *(int64_t **)(*(int64_t *)(app + 0x9fcb8) + 0x80);
-              (**(code **)(*ptr + 0x68))(ptr, &s_f0);
+              mmd_physics_set_gravity(*(void **)(app + 0x9fcb8), &s_f0);
               if (*(char *)(app + 0xa137b) != '\0') {
                 return 0;
               }
@@ -192,8 +191,7 @@ uint64_t mmd_dlg_gravity(HWND wnd, int arg, uint64_t n, HWND hwnd0)
         s_f2 = fy * s_f5 * 10.0f;
         s_f0 = fy * s_f3 * 10.0f;
         s_f1 = fy * s_f4 * 10.0f;
-        ptr = *(int64_t **)(*(int64_t *)(app + 0x9fcb8) + 0x80);
-        (**(code **)(*ptr + 0x68))(ptr, &s_f0);
+        mmd_physics_set_gravity(*(void **)(app + 0x9fcb8), &s_f0);
         if (*(char *)(app + 0xa137b) == '\0') {
           *(uint32_t *)(app + 0xa1378) = 0x1000000;
           ptr = (int64_t *)(app + 0x9e840);

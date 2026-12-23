@@ -3170,12 +3170,12 @@ L14:
     pHVar16 = GetMenu((HWND)p2[0x142d9]);
     CheckMenuItem(pHVar16, 0x11d, 8);
     *(uint8_t *)((int64_t)p2 + 0xa1107) = 1;
-    *(uint32_t *)(*(int64_t *)(p2[0x13f97] + 0x88) + 0xe0) = 1;
+    mmd_physics_set_ground_collision_flags((void *)p2[0x13f97], 1);
   } else {
     pHVar16 = GetMenu((HWND)p2[0x142d9]);
     CheckMenuItem(pHVar16, 0x11d, 0);
     *(uint8_t *)((int64_t)p2 + 0xa1107) = 0;
-    *(uint32_t *)(*(int64_t *)(p2[0x13f97] + 0x88) + 0xe0) = 0xffffffff;
+    mmd_physics_set_ground_collision_flags((void *)p2[0x13f97], -1);
   }
   _read(i3, s_buf6, 4);
   i = _read(i3, &s_val0, 1);
@@ -3216,8 +3216,7 @@ L14:
   s_f0 = fy * s_f3 * 10.0f;
   s_f1 = fy * s_f4 * 10.0f;
   s_val35 = 0;
-  (**(code **)(**(int64_t **)(p2[0x13f97] + 0x80) + 0x68))
-            (*(int64_t **)(p2[0x13f97] + 0x80), &s_f0);
+  mmd_physics_set_gravity((void *)p2[0x13f97], &s_f0);
   mmd_swprintf_utf16_strings(s_wbuf4, 0x100, L"MikuMikuDance [%s]", (void *)((char *)p2 + 0xa1924));
   SetWindowTextW((HWND)p2[0x142d9], s_wbuf4);
   i2 = 0;

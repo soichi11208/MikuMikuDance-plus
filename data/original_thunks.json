@@ -115,29 +115,5 @@
     "iat": 5369922520,
     "target_bytes": "ff2536e00000",
     "symbol": "mmd_free"
-  },
-  {
-    "address": 5369741040,
-    "name": "thunk_FUN_1400fb2f0",
-    "original_bytes": "e9fbf3ffff",
-    "target": 5369737968
-  },
-  {
-    "address": 5369792080,
-    "name": "thunk_FUN_14011c730",
-    "original_bytes": "e9db400100",
-    "target": 5369874224
-  },
-  {
-    "address": 5369819584,
-    "name": "thunk_FUN_140109a40",
-    "original_bytes": "e97ba8ffff",
-    "target": 5369797184
-  },
-  {
-    "address": 5369827360,
-    "name": "thunk_FUN_140110b30",
-    "original_bytes": "e90bfbffff",
-    "target": 5369826096
   }
 ]

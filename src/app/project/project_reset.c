@@ -54,8 +54,7 @@ uint64_t mmd_project_reset(int64_t a0)
   *(uint32_t *)(a0 + 0x9fcc8) = 0xbf800000;
   *(uint32_t *)(a0 + 0x9fccc) = 0;
 
-  (*(void (**)(void *, void *))(**(int64_t **)(*(int64_t *)(a0 + 0x9fcb8) + 0x80) + 0x68))
-      (*(void **)(*(int64_t *)(a0 + 0x9fcb8) + 0x80), &s_val0);
+  mmd_physics_set_gravity(*(void **)(a0 + 0x9fcb8), &s_val0);
   *(uint32_t *)(a0 + 0xa1378) = 1;
   *(uint32_t *)(a0 + 0xa1404) = 0xffffffff;
   *(uint32_t *)(a0 + 0xa1408) = 0;

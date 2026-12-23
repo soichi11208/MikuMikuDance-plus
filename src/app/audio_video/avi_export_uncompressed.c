@@ -129,10 +129,7 @@ uint64_t mmd_avi_export_uncompressed(uint64_t *mmd_abi_arg_0)
         }
         *(uint8_t *)((int64_t)a0 + 0x9fce8) = 1;
         timeBeginPeriod(1);
-        {
-          void *ds_obj = *(void **)(*(int64_t *)((int64_t)a0 + 0x9fcb8) + 0x78);
-          if (ds_obj) (**(void (**)(void *))(*(int64_t *)ds_obj + 0x20))(ds_obj);
-        }
+        mmd_physics_reset_solver(*(void **)((int64_t)a0 + 0x9fcb8));
       }
     }
   } else if (*(char *)((int64_t)a0 + 0xa1b90) == '\0') {

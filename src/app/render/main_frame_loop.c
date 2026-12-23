@@ -1946,9 +1946,7 @@ L15:
                 i1--;
               } while (i1 != 0);
 
-              p0 = *(int64_t **)(*(int64_t *)((int64_t)app + 0x9fcb8) + 0x80);
-              (*(uint32_t (**)(void *, float, uint32_t, float))(*p0 + 0x38))
-                  (p0, 0x1.111112p-6f, 10, 0x1.111112p-6f);
+              mmd_physics_step_simulation(*(void **)((int64_t)app + 0x9fcb8), 0x1.111112p-6f, 10, 0x1.111112p-6f);
               f13 = *(float *)((int64_t)app + 0x9f540) + 0.016666668;
               *(float *)((int64_t)app + 0x9f540) = f13;
             }
@@ -2046,9 +2044,7 @@ L15:
               i1--;
             } while (i1 != 0);
 
-              p0 = *(int64_t **)(*(int64_t *)((int64_t)app + 0x9fcb8) + 0x80);
-              (*(uint32_t (**)(void *, float, uint32_t, float))(*p0 + 0x38))
-                  (p0, 0x1.111112p-6f, 10, 0x1.111112p-6f);
+              mmd_physics_step_simulation(*(void **)((int64_t)app + 0x9fcb8), 0x1.111112p-6f, 10, 0x1.111112p-6f);
             f13 = *(float *)((int64_t)app + 0x9f540) + 0.016666668;
             *(float *)((int64_t)app + 0x9f540) = f13;
           }
@@ -2075,8 +2071,7 @@ L17:
         s_f16 = s_f44 * f6 * 10.0;
         s_f17 = s_f45 * f6 * 10.0;
         s_f18 = s_f46 * f6 * 10.0;
-        p0 = *(int64_t **)(*(int64_t *)((int64_t)app + 0x9fcb8) + 0x80);
-        (**(mmd_call_v_pp **)(*p0 + 0x68))(p0, &s_f16);
+        mmd_physics_set_gravity(*(void **)((int64_t)app + 0x9fcb8), &s_f16);
       } else {
         f6 = *(float *)((int64_t)app + 0xa16d0) + *(float *)((int64_t)app + 0x9fcd8);
         *(float *)((int64_t)app + 0x9fcd8) = f6;
@@ -2093,10 +2088,9 @@ L17:
           s_f11 = ((((float)(int)flags * 0.2) / 32767.0 - 0.1) +
                         *(float *)((int64_t)app + 0x9fccc)) * f12;
           s_val35 = 0;
-          p0 = *(int64_t **)(*(int64_t *)((int64_t)app + 0x9fcb8) + 0x80);
           s_f9 = ((((float)(int)cnt * 0.2) / 32767.0 - 0.1) + f6) * f12;
           s_f10 = ((((float)(int)j * 0.2) / 32767.0 - 0.1) + f13) * f12;
-          (**(mmd_call_v_pp **)(*p0 + 0x68))(p0, &s_f9);
+          mmd_physics_set_gravity(*(void **)((int64_t)app + 0x9fcb8), &s_f9);
           *(uint32_t *)((int64_t)app + 0x9fcd8) = 0;
         }
       }
@@ -2305,13 +2299,11 @@ L18:
           p1++;
           i1--;
         } while (i1 != 0);
-        i1 = **(int64_t **)(*(int64_t *)((int64_t)app + 0x9fcb8) + 0x80);
         if ((*(byte *)((int64_t)app + 0xa1678) & *(int *)((int64_t)app + 0xa1d4c) == 3) !=
             0) {
-          (*(uint32_t (**)(void *, float, uint32_t, float))(i1 + 0x38))(*(void **)(*(int64_t *)((int64_t)app + 0x9fcb8) + 0x80), 0x1.111112p-6f, 10, 0x1.111112p-6f);
-          i1 = **(int64_t **)(*(int64_t *)((int64_t)app + 0x9fcb8) + 0x80);
+          mmd_physics_step_simulation(*(void **)((int64_t)app + 0x9fcb8), 0x1.111112p-6f, 10, 0x1.111112p-6f);
         }
-        (*(uint32_t (**)(void *, float, uint32_t, float))(i1 + 0x38))(*(void **)(*(int64_t *)((int64_t)app + 0x9fcb8) + 0x80), ((*(byte *)((int64_t)app + 0xa1678) & (*(int *)((int64_t)app + 0xa1d4c) == 3)) ? 0x1.111112p-6f : ((*(char *)((int64_t)app + 0x368) && *(char *)((int64_t)app + 0x9fc98)) ? 1.0f / *(float *)((int64_t)app + 0xa1b2c) : *(float *)((int64_t)app + 0xa16d0))), 10, 0x1.111112p-6f);
+        mmd_physics_step_simulation(*(void **)((int64_t)app + 0x9fcb8), ((*(byte *)((int64_t)app + 0xa1678) & (*(int *)((int64_t)app + 0xa1d4c) == 3)) ? 0x1.111112p-6f : ((*(char *)((int64_t)app + 0x368) && *(char *)((int64_t)app + 0x9fc98)) ? 1.0f / *(float *)((int64_t)app + 0xa1b2c) : *(float *)((int64_t)app + 0xa16d0))), 10, 0x1.111112p-6f);
         if (*(char *)((int64_t)app + 0x9fcc1) != '\0') {
           i1 = 3;
           do {
@@ -2324,7 +2316,7 @@ L18:
               p1++;
               idx--;
             } while (idx != 0);
-            (*(uint32_t (**)(void *, float, uint32_t, float))(**(int64_t **)(*(int64_t *)((int64_t)app + 0x9fcb8) + 0x80) + 0x38))(*(void **)(*(int64_t *)((int64_t)app + 0x9fcb8) + 0x80), 0x1.111112p-6f, 10, 0x1.111112p-6f);
+            mmd_physics_step_simulation(*(void **)((int64_t)app + 0x9fcb8), 0x1.111112p-6f, 10, 0x1.111112p-6f);
             i1--;
           } while (i1 != 0);
           *(uint8_t *)((int64_t)app + 0x9fcc1) = 0;

@@ -3723,12 +3723,12 @@ code_r0x00014004ce9a:
       obj = GetMenu((void *)app[0x142d9]);
       CheckMenuItem(obj, 0x11d, 8);
       *(uint8_t *)((int64_t)app + 0xa1107) = 1;
-      *(uint32_t *)(*(int64_t *)(app[0x13f97] + 0x88) + 0xe0) = 1;
+      mmd_physics_set_ground_collision_flags((void *)app[0x13f97], 1);
     } else {
       obj = GetMenu((void *)app[0x142d9]);
       CheckMenuItem(obj, 0x11d, 0);
       *(uint8_t *)((int64_t)app + 0xa1107) = 0;
-      *(uint32_t *)(*(int64_t *)(app[0x13f97] + 0x88) + 0xe0) = 0xffffffff;
+      mmd_physics_set_ground_collision_flags((void *)app[0x13f97], -1);
     }
     break;
   case 0x56:

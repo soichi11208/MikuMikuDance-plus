@@ -29,8 +29,10 @@ mmd_project/
 │       └── d3d9_compat/      # D3D9/D3DX9 最小 ABI ヘッダ (自前定義・Unlicense OR MIT-0)
 ├── src/
 │   ├── main.c                # エントリポイント
-│   ├── app/                  # MMD コアアプリケーション (1,046 モジュール・9 サブシステム)
+│   ├── app/                  # MMD コアアプリケーション (377 モジュール・9 サブシステム)
 │   └── platform/             # プラットフォーム層 (graphics / gui / audio / video / sys)
+├── subprojects/
+│   └── bullet/               # Bullet Physics 2.75 (zlib、Meson サブプロジェクトとして同梱)
 ├── data/                     # PE 静的データ (.rdata / .data / .rsrc)、CRT サンク、modules.json
 ├── third_party/
 │   ├── win32_headers/        # Windows シム (DXVK 由来の zlib ライセンスヘッダ)
@@ -51,6 +53,7 @@ mmd_project/
   - Windows ホストでは既存の MSYS2 UCRT64（`%MSYSTEM_PREFIX%`, `C:/msys64/ucrt64`, `C:/tools/msys64/ucrt64`）を自動検出します。
   - `-Dwin64_sysroot=<path>` で sysroot を明示指定できます。
 - `Data/`, `UserFile/` — 公式 MikuMikuDance v9.32 x64 配布物のランタイムデータ（Git 追跡外）。
+- Bullet Physics 2.75（zlib）— `subprojects/bullet/` に上流ソースを同梱し、Meson のサブプロジェクト依存として静的リンクします。取得元とローカル修正は [subprojects/bullet/README.md](subprojects/bullet/README.md) を参照してください。
 - FFmpeg / vkd3d / DXVK / Pango / Cairo / GLib は使用しません。
 
 ## ビルド方法 (Meson + Ninja)
@@ -76,3 +79,5 @@ meson compile -C build --clean && meson compile -C build
 ## ライセンス
 
 [Unlicense OR MIT-0](LICENSE)
+
+同梱する Bullet Physics 2.75 は zlib ライセンスです（[subprojects/bullet/LICENSE](subprojects/bullet/LICENSE)）。

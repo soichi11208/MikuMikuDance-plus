@@ -21,6 +21,9 @@ src_root = meson.project_source_root()
 
 inc_common = include_directories('include/core', 'include/platform')
 
+# Bullet Physics 2.75 (zlib) as a Meson subproject dependency.
+bullet_dep = subproject('bullet').get_variable('bullet_dep')
+
 app_renames = {
   'malloc': 'mmd_malloc',
   'calloc': 'mmd_calloc',
@@ -106,7 +109,7 @@ if not is_windows
   ]
   inc_stb = include_directories('third_party/stb')
 
-  # 1. Core refactored application modules (1,046 units in src/app/)
+  # 1. Core refactored application modules (377 units in src/app/)
   subdir('src/app')
 
   # 2. Prebuilt CRT/math thunks
@@ -223,6 +226,14 @@ if not is_windows
     dependencies: [sdl2_dep],
   )
 
+  lib_physics = static_library(
+    'mmd_physics',
+    files('src/platform/physics/mmd_physics.cpp'),
+    include_directories: inc_common,
+    cpp_args: ['-fno-pie'],
+    dependencies: [bullet_dep],
+  )
+
   # 5. Final Linux native ELF executable
   mmd_exe = executable(
     'MikuMikuDance',
@@ -241,6 +252,7 @@ if not is_windows
       lib_cpp_gfx.extract_all_objects(recursive: true),
       lib_fltk_gui.extract_all_objects(recursive: true),
       lib_effect_compiler.extract_all_objects(recursive: true),
+      lib_physics.extract_all_objects(recursive: true),
     ],
     link_depends: [layout_targets[0]] + crt_thunk_files,
     link_args: [
@@ -252,7 +264,7 @@ if not is_windows
     ],
     dependencies: [
       vulkan_dep, assimp_dep, libjpeg_dep, libpng_dep,
-      sdl2_dep, threads_dep,
+      sdl2_dep, threads_dep, bullet_dep,
     ],
   )
 
@@ -390,7 +402,7 @@ else
     ],
   )
 
-  # 2. Compile all 1,046 refactored app modules with app_redef.txt
+  # 2. Compile all 377 refactored app modules with app_redef.txt
   subdir('src/app')
 
   # 3. Pack app objects into an archive (avoids RLIMIT_NOFILE=1024 in zig lld)
@@ -449,6 +461,7 @@ else
         'src/platform/graphics/vulkan_backend.cpp',
         'src/platform/graphics/d3d9_switcher.cpp',
         'src/platform/gui/fltk_window.cpp',
+        'src/platform/physics/mmd_physics.cpp',
       ),
       vk_shaders_spv_h,
     ],
@@ -459,6 +472,7 @@ else
       '-DMMD_FLTK_GUI', '-DMMD_VULKAN_BACKEND', '-DSDL_MAIN_HANDLED', '-DFL_DLL',
     ] + win_sys_inc,
     objects: [lib_win_va_data.extract_all_objects(recursive: true)],
+    dependencies: [bullet_dep],
     link_depends: [win_app_lib, win_shim_redef[0]],
     link_args: [
       win_app_lib.full_path(),

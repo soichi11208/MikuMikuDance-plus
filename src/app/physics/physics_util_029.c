@@ -7,64 +7,7 @@ uint64_t mmd_bt_029(int64_t self)
   uint64_t *node;
   int64_t i;
 
-  if (*(int64_t **)(self + 0x80) != NULL) {
-    val = (**(code **)(**(int64_t **)(self + 0x80) + 0xa0))(*(int64_t **)(self + 0x80));
-    while (val = val - 1, val > -1) {
-      node = (uint64_t *)
-               (**(code **)(**(int64_t **)(self + 0x80) + 0xb0))
-                         (*(int64_t **)(self + 0x80), val);
-      (**(code **)(**(int64_t **)(self + 0x80) + 0x50))(*(int64_t **)(self + 0x80), node);
-      if (node != NULL) {
-        (**(code **)*node)(node, 1);
-      }
-    }
-    val = *(int *)(*(int64_t *)(self + 0x80) + 0xc) - 1;
-    i = (int64_t)val;
-    if (val > -1) {
-      do {
-        ptr = *(int64_t **)(*(int64_t *)(*(int64_t *)(self + 0x80) + 0x18) + i * 8);
-        if ((int)ptr[0x21] == 2) {
-          node = (uint64_t *)ptr[0x43];
-          if (node != NULL) {
-            (**(code **)*node)(node, 1);
-          }
-          node = (uint64_t *)ptr[0x1a];
-          if (node != NULL) {
-            (**(code **)*node)(node, 1);
-          }
-        }
-        (**(code **)(**(int64_t **)(self + 0x80) + 0x28))(*(int64_t **)(self + 0x80), ptr)
-        ;
-        (**(code **)(*ptr + 8))(ptr, 1);
-        i--;
-      } while (i > -1);
-    }
-  }
-  node = *(uint64_t **)(self + 0x80);
-  if (node != NULL) {
-    (**(code **)*node)(node, 1);
-    *(uint64_t *)(self + 0x80) = 0;
-  }
-  node = *(uint64_t **)(self + 0x78);
-  if (node != NULL) {
-    (**(code **)*node)(node, 1);
-    *(uint64_t *)(self + 0x78) = 0;
-  }
-  node = *(uint64_t **)(self + 0x68);
-  if (node != NULL) {
-    (**(code **)*node)(node, 1);
-    *(uint64_t *)(self + 0x68) = 0;
-  }
-  node = *(uint64_t **)(self + 0x60);
-  if (node != NULL) {
-    (**(code **)*node)(node, 1);
-    *(uint64_t *)(self + 0x60) = 0;
-  }
-  node = *(uint64_t **)(self + 0x58);
-  if (node != NULL) {
-    (**(code **)*node)(node, 1);
-    *(uint64_t *)(self + 0x58) = 0;
-  }
+  mmd_physics_shutdown((void *)self);
   if (*(int64_t **)(self + 0x48) != NULL) {
     (**(code **)(**(int64_t **)(self + 0x48) + 0x10))(*(int64_t **)(self + 0x48));
     *(uint64_t *)(self + 0x48) = 0;

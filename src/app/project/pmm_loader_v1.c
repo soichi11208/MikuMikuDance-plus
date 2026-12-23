@@ -2225,15 +2225,12 @@ L11:
                         mem = GetMenu(*(void **)((int64_t)a0 + 0xa16c8));
                         CheckMenuItem(mem, 0x11d, 8);
                         *(uint8_t *)((int64_t)a0 + 0xa1107) = 1;
-                        *(uint32_t *)
-                         (*(int64_t *)(*(int64_t *)((int64_t)a0 + 0x9fcb8) + 0x88) + 0xe0) = 1;
+                        mmd_physics_set_ground_collision_flags(*(void **)((int64_t)a0 + 0x9fcb8), 1);
                       } else {
                         mem = GetMenu(*(void **)((int64_t)a0 + 0xa16c8));
                         CheckMenuItem(mem, 0x11d, 0);
                         *(uint8_t *)((int64_t)a0 + 0xa1107) = 0;
-                        *(uint32_t *)
-                         (*(int64_t *)(*(int64_t *)((int64_t)a0 + 0x9fcb8) + 0x88) + 0xe0) =
-                             0xffffffff;
+                        mmd_physics_set_ground_collision_flags(*(void **)((int64_t)a0 + 0x9fcb8), -1);
                       }
                       i = _read(s_val1, s_buf, 1);
                       if (s_buf[0] == 1 && (int)i > 0) {
@@ -2291,8 +2288,7 @@ L12:
   s_f0 = s_f3 * fx * 0x1.4p3f;
   s_val15 = 0;
   s_val14 = (int64_t *)CONCAT44(s_f2 * fx * 0x1.4p3f, s_f1 * fx * 0x1.4p3f);
-  cur = *(int64_t **)(*(int64_t *)((int64_t)a0 + 0x9fcb8) + 0x80);
-  (**( mmd_call_v_pp **)(*cur + 0x68))(cur, &s_val14);
+  mmd_physics_set_gravity(*(void **)((int64_t)a0 + 0x9fcb8), (const float *)&s_val14);
   mmd_swprintf_utf16_strings(s_buf12, 0x100, &UNK_1401307e0, (void *)((int64_t)a0 + 0xa1924));
   SetWindowTextW(*(void **)((int64_t)a0 + 0xa16c8), s_buf12);
   j = 0xff;

@@ -89,7 +89,7 @@ uint64_t mmd_avi_export_compressed(uint64_t *mmd_abi_arg_0)
       }
       *(uint8_t *)((int64_t)a0 + 0x9fce8) = 1;
       timeBeginPeriod(1);
-      (**(mmd_call_v_ **)(**(int64_t **)(*(int64_t *)((int64_t)a0 + 0x9fcb8) + 0x78) + 0x20))();
+      mmd_physics_reset_solver(*(void **)((int64_t)a0 + 0x9fcb8));
     }
   }
   return;

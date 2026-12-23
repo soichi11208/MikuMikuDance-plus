@@ -7,6 +7,7 @@
 #include "mmd_native_math.h"
 #include "mmd_native_crt.h"
 #include "mmd_app_offsets.h"
+#include "mmd_physics.h"
 
 typedef struct { float m[16]; } MMDMatrix;
 
