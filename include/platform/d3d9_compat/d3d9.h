@@ -1,5 +1,4 @@
 /* SPDX-License-Identifier: Unlicense OR MIT-0 */
-/* Minimal D3D9 ABI definitions for mmd_project (x86_64). */
 #ifndef MMD_D3D9_COMPAT_H
 #define MMD_D3D9_COMPAT_H
 
@@ -15,7 +14,6 @@
 #define DEFINE_GUID(name, l, w1, w2, b1, b2, b3, b4, b5, b6, b7, b8) \
     static const GUID name = { l, w1, w2, { b1, b2, b3, b4, b5, b6, b7, b8 } }
 
-/* ---- from d3d9types.h (ABI definitions) ---- */
 #ifndef MMD_D3D9_D3D9TYPES_H
 #define MMD_D3D9_D3D9TYPES_H
 
@@ -1620,7 +1618,6 @@ typedef enum _D3DSHADER_COMPARISON
 #endif
 
 #endif 
-/* ---- from d3d9caps.h (ABI definitions) ---- */
 #ifndef MMD_D3D9_D3D9CAPS_H
 #define MMD_D3D9_D3D9CAPS_H
 
@@ -2051,7 +2048,6 @@ DEFINE_GUID(D3DKEYEXCHANGE_DXVA,        0x43d3775c, 0x38e5, 0x4924, 0x8d, 0x86, 
 #endif
 
 #endif
-/* ---- from d3d9.h (ABI definitions) ---- */
 #undef INTERFACE
 
 

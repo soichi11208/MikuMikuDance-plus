@@ -350,13 +350,11 @@ L10:
                  (*(uint32_t *)(v4 + 0x28 + v2) == len)) {
                 v2 = *(int64_t *)(v4 + 0x78 + v2);
                 if (flag == '\0') {
-                  ptr = (uint32_t *)(v2 + 0xe0);
-                  *ptr = *ptr & 0xfffffffd;
+                  mmd_physics_body_set_kinematic((void *)(v2), 0);
                   *(char *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) =
                        (*(char *)(v4 + 0x5d + *(int64_t *)(a0 + 0x3568)) != '\0') + '\x01';
                 } else {
-                  ptr = (uint32_t *)(v2 + 0xe0);
-                  *ptr = *ptr | 2;
+                  mmd_physics_body_set_kinematic((void *)(v2), 1);
                   *(uint8_t *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) = 0;
                 }
               }
@@ -408,14 +406,12 @@ L11:
                        (*(uint32_t *)(v4 + 0x28 + v2) == len)) {
                       v2 = *(int64_t *)(v4 + 0x78 + v2);
                       if (flag == '\0') {
-                        ptr = (uint32_t *)(v2 + 0xe0);
-                        *ptr = *ptr & 0xfffffffd;
+                        mmd_physics_body_set_kinematic((void *)(v2), 0);
                         *(char *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) =
                              (*(char *)(v4 + 0x5d + *(int64_t *)(a0 + 0x3568)) != '\0') +
                              '\x01';
                       } else {
-                        ptr = (uint32_t *)(v2 + 0xe0);
-                        *ptr = *ptr | 2;
+                        mmd_physics_body_set_kinematic((void *)(v2), 1);
                         *(uint8_t *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) = 0;
                       }
                     }
@@ -432,8 +428,7 @@ L11:
                       v2 = *(int64_t *)(a0 + 0x3568);
                       if ((*(char *)(v4 + 0x5e + v2) == '\0') &&
                          (*(uint32_t *)(v4 + 0x28 + v2) == len)) {
-                        ptr = (uint32_t *)(*(int64_t *)(v4 + 0x78 + v2) + 0xe0);
-                        *ptr = *ptr | 2;
+                        mmd_physics_body_set_kinematic((void *)(*(int64_t *)(v4 + 0x78 + v2)), 1);
                         *(uint8_t *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) = 0;
                       }
                       u = (int)v + 1;
@@ -484,14 +479,12 @@ L11:
                        (*(uint32_t *)(v4 + 0x28 + v2) == len)) {
                       v2 = *(int64_t *)(v4 + 0x78 + v2);
                       if (flag == '\0') {
-                        ptr = (uint32_t *)(v2 + 0xe0);
-                        *ptr = *ptr & 0xfffffffd;
+                        mmd_physics_body_set_kinematic((void *)(v2), 0);
                         *(char *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) =
                              (*(char *)(v4 + 0x5d + *(int64_t *)(a0 + 0x3568)) != '\0') +
                              '\x01';
                       } else {
-                        ptr = (uint32_t *)(v2 + 0xe0);
-                        *ptr = *ptr | 2;
+                        mmd_physics_body_set_kinematic((void *)(v2), 1);
                         *(uint8_t *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) = 0;
                       }
                     }
@@ -512,13 +505,11 @@ L11:
                      (*(uint32_t *)(v4 + 0x28 + v2) == len)) {
                     v2 = *(int64_t *)(v4 + 0x78 + v2);
                     if (flag == '\0') {
-                      ptr = (uint32_t *)(v2 + 0xe0);
-                      *ptr = *ptr & 0xfffffffd;
+                      mmd_physics_body_set_kinematic((void *)(v2), 0);
                       *(char *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) =
                            (*(char *)(v4 + 0x5d + *(int64_t *)(a0 + 0x3568)) != '\0') + '\x01';
                     } else {
-                      ptr = (uint32_t *)(v2 + 0xe0);
-                      *ptr = *ptr | 2;
+                      mmd_physics_body_set_kinematic((void *)(v2), 1);
                       *(uint8_t *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) = 0;
                     }
                   }
@@ -556,8 +547,7 @@ L11:
                       v2 = *(int64_t *)(a0 + 0x3568);
                       if ((*(char *)(v + 0x5e + v2) == '\0') &&
                          (*(uint32_t *)(v + 0x28 + v2) == len)) {
-                        ptr = (uint32_t *)(*(int64_t *)(v + 0x78 + v2) + 0xe0);
-                        *ptr = *ptr | 2;
+                        mmd_physics_body_set_kinematic((void *)(*(int64_t *)(v + 0x78 + v2)), 1);
                         *(uint8_t *)(v + 0x5c + *(int64_t *)(a0 + 0x3568)) = 0;
                       }
                       flags = (int)v5 + 1;
@@ -590,8 +580,7 @@ L11:
                     v2 = *(int64_t *)(a0 + 0x3568);
                     if ((*(char *)(v4 + 0x5e + v2) == '\0') &&
                        (*(uint32_t *)(v4 + 0x28 + v2) == len)) {
-                      ptr = (uint32_t *)(*(int64_t *)(v4 + 0x78 + v2) + 0xe0);
-                      *ptr = *ptr | 2;
+                      mmd_physics_body_set_kinematic((void *)(*(int64_t *)(v4 + 0x78 + v2)), 1);
                       *(uint8_t *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) = 0;
                     }
                     flags = (int)v + 1;
@@ -618,14 +607,12 @@ L11:
                        (*(uint32_t *)(v4 + 0x28 + v2) == len)) {
                       v2 = *(int64_t *)(v4 + 0x78 + v2);
                       if (flag == '\0') {
-                        ptr = (uint32_t *)(v2 + 0xe0);
-                        *ptr = *ptr & 0xfffffffd;
+                        mmd_physics_body_set_kinematic((void *)(v2), 0);
                         *(char *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) =
                              (*(char *)(v4 + 0x5d + *(int64_t *)(a0 + 0x3568)) != '\0') +
                              '\x01';
                       } else {
-                        ptr = (uint32_t *)(v2 + 0xe0);
-                        *ptr = *ptr | 2;
+                        mmd_physics_body_set_kinematic((void *)(v2), 1);
                         *(uint8_t *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) = 0;
                       }
                     }
@@ -655,13 +642,11 @@ L11:
                      (*(uint32_t *)(v4 + 0x28 + v2) == len)) {
                     v2 = *(int64_t *)(v4 + 0x78 + v2);
                     if (flag == '\0') {
-                      ptr = (uint32_t *)(v2 + 0xe0);
-                      *ptr = *ptr & 0xfffffffd;
+                      mmd_physics_body_set_kinematic((void *)(v2), 0);
                       *(char *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) =
                            (*(char *)(v4 + 0x5d + *(int64_t *)(a0 + 0x3568)) != '\0') + '\x01';
                     } else {
-                      ptr = (uint32_t *)(v2 + 0xe0);
-                      *ptr = *ptr | 2;
+                      mmd_physics_body_set_kinematic((void *)(v2), 1);
                       *(uint8_t *)(v4 + 0x5c + *(int64_t *)(a0 + 0x3568)) = 0;
                     }
                   }

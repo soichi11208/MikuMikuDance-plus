@@ -13,8 +13,7 @@ subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 */
 
-/* MMD local modification: use size_t for pointer alignment arithmetic so the
- * code is portable to LLP64 targets such as Windows x64. */
+/* Modified for LLP64. */
 #include "btAlignedAllocator.h"
 
 int gNumAlignedAllocs = 0;

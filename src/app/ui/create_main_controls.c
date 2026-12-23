@@ -128,9 +128,9 @@ uint8_t mmd_create_main_controls(HWND a0)
 
   app = _DAT_1401445f8;
   DragAcceptFiles(a0, 1);
-  flag = mmd_bt_041((void *)app[0x142dc], a0, *(uint8_t *)(app + 0x14372), (void *)*app);
+  flag = mmd_engine_device_create((void *)app[0x142dc], a0, *(uint8_t *)(app + 0x14372), (void *)*app);
   if ((flag != '\0') &&
-     (flag = mmd_bt_030((void *)app[0x13f97], app[0x142dc]), flag != '\0')) {
+     (flag = mmd_physics_engine_init((void *)app[0x13f97], app[0x142dc]), flag != '\0')) {
     mem = GetDC(a0);
     obj = CreateCompatibleDC(mem);
     app[0x5f] = obj;

@@ -1,5 +1,4 @@
 /* SPDX-License-Identifier: Unlicense OR MIT-0 */
-/* Minimal D3DX9 compatibility declarations for mmd_project (x86_64). */
 #ifndef MMD_D3DX9_COMPAT_H
 #define MMD_D3DX9_COMPAT_H
 

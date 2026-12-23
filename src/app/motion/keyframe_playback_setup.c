@@ -172,13 +172,11 @@ L2:
                  (*(int *)(v0 + 0x28 + i) == val)) {
                 v0 = *(int64_t *)(v0 + 0x78 + i);
                 if (flag == '\0') {
-                  ptr = (uint32_t *)(v0 + 0xe0);
-                  *ptr = *ptr & 0xfffffffd;
+                  mmd_physics_body_set_kinematic((void *)(v0), 0);
                   *(char *)(*(int64_t *)(a0 + 0x3568) + 0x5c + i) =
                        (*(char *)(*(int64_t *)(a0 + 0x3568) + 0x5d + i) != '\0') + '\x01';
                 } else {
-                  ptr = (uint32_t *)(v0 + 0xe0);
-                  *ptr = *ptr | 2;
+                  mmd_physics_body_set_kinematic((void *)(v0), 1);
                   *(uint8_t *)(*(int64_t *)(a0 + 0x3568) + 0x5c + i) = 0;
                 }
               }

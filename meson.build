@@ -21,7 +21,6 @@ src_root = meson.project_source_root()
 
 inc_common = include_directories('include/core', 'include/platform')
 
-# Bullet Physics 2.75 (zlib) as a Meson subproject dependency.
 bullet_dep = subproject('bullet').get_variable('bullet_dep')
 
 app_renames = {
@@ -109,7 +108,7 @@ if not is_windows
   ]
   inc_stb = include_directories('third_party/stb')
 
-  # 1. Core refactored application modules (377 units in src/app/)
+  # 1. Core refactored application modules (376 units in src/app/)
   subdir('src/app')
 
   # 2. Prebuilt CRT/math thunks
@@ -402,7 +401,7 @@ else
     ],
   )
 
-  # 2. Compile all 377 refactored app modules with app_redef.txt
+  # 2. Compile all 376 refactored app modules with app_redef.txt
   subdir('src/app')
 
   # 3. Pack app objects into an archive (avoids RLIMIT_NOFILE=1024 in zig lld)

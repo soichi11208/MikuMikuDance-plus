@@ -141,7 +141,7 @@ uint64_t mmd_app_shutdown(int64_t app_addr)
 
     void *stage_obj = MMD_APP_FIELD(app, 0x9fcb8u, void *);
     if (stage_obj != NULL) {
-        mmd_bt_029((uint64_t)stage_obj);
+        mmd_physics_engine_shutdown((uint64_t)stage_obj);
         operator_delete(stage_obj);
         MMD_APP_FIELD(app, 0x9fcb8u, void *) = NULL;
     }
@@ -183,7 +183,7 @@ uint64_t mmd_app_shutdown(int64_t app_addr)
 
     void *engine_ctx = MMD_APP_FIELD(app, MMD_OFF_ENGINE_CTX, void *);
     if (engine_ctx != NULL) {
-        mmd_bt_039((uint64_t)engine_ctx);
+        mmd_engine_context_shutdown((uint64_t)engine_ctx);
         operator_delete(engine_ctx);
         MMD_APP_FIELD(app, MMD_OFF_ENGINE_CTX, void *) = NULL;
     }

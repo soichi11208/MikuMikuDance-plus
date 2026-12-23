@@ -64,7 +64,7 @@ uint64_t mmd_project_029(int64_t app)
           ok = 0;
 L1:
           str = (uint8_t *)CONCAT71((int7)((uint64_t)str >> 8), 0xff);
-          mmd_bt_037(*(int64_t *)(app + 0x9fcb8), (uint32_t)str, ok, ch);
+          mmd_physics_debug_color(*(int64_t *)(app + 0x9fcb8), (uint32_t)str, ok, ch);
         }
       } else if ((-1 < *(int *)(app + 0xa1d48)) &&
               (v = (int64_t)*(int *)(app + 0xa1d48) * 0x98, str = NULL,
@@ -77,20 +77,20 @@ L1:
       v = *(int64_t *)(app + 0xa1bd8);
       flag = *(char *)(addr + 0x30 + v);
       if (flag == '\0') {
-        mmd_bt_034(*(int64_t **)(app + 0x9fcb8), *(float *)(addr + 0x34 + v),
+        mmd_physics_debug_sphere(*(int64_t **)(app + 0x9fcb8), *(float *)(addr + 0x34 + v),
                       s_buf);
       } else if (flag == '\x01') {
-        mmd_bt_035(*(int64_t **)(app + 0x9fcb8), *(float *)(addr + 0x34 + v),
+        mmd_physics_debug_box(*(int64_t **)(app + 0x9fcb8), *(float *)(addr + 0x34 + v),
                       *(float *)(addr + 0x38 + v),*(float *)(addr + 0x3c + v),s_buf)
         ;
       } else {
-        mmd_bt_036(*(int64_t **)(app + 0x9fcb8), *(uint32_t *)(addr + 0x34 + v),
+        mmd_physics_debug_capsule(*(int64_t **)(app + 0x9fcb8), *(uint32_t *)(addr + 0x34 + v),
                       *(float *)(addr + 0x38 + v) * fx,s_buf);
       }
       if (*(char *)(app + 0x9fcc0) == '\0') {
         if (i == *(int *)(app + 0xa1ca0)) {
 L2:
-          mmd_bt_037(*(int64_t *)(app + 0x9fcb8),
+          mmd_physics_debug_color(*(int64_t *)(app + 0x9fcb8),
                         (uint32_t)CONCAT71((int7)((uint64_t)str >> 8), 0x9b), 0xff, 0);
         }
       } else if ((-1 < *(int *)(app + 0xa1d48)) &&
@@ -121,7 +121,7 @@ L2:
       ptr = *(int64_t **)(*(int64_t *)(app + 0xa16e0) + 0x3a9c0);
       (**(code **)(*ptr + 0x160))(ptr, 0x100, s_buf);
       if ((*(byte *)(app + 0x9fcc0) & i == *(int *)(app + 0xa1d48)) == 0) {
-        mmd_bt_038(*(int64_t **)(app + 0x9fcb8));
+        mmd_physics_debug_restore(*(int64_t **)(app + 0x9fcb8));
       } else {
         ptr = *(int64_t **)(*(int64_t *)(app + 0xa16e0) + 0x3a9c0);
         (**(code **)(*ptr + 0x1c8))(ptr, 7, 1);

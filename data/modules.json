@@ -1,68 +1,68 @@
 [
   {
     "va": "140001220",
-    "file": "src/app/physics/physics_util_003.c",
-    "symbol": "mmd_bt_003",
+    "file": "src/app/physics/repeat_callback.c",
+    "symbol": "mmd_repeat_callback",
     "subsystem": "physics"
   },
   {
     "va": "140002580",
-    "file": "src/app/physics/physics_util_029.c",
-    "symbol": "mmd_bt_029",
+    "file": "src/app/physics/physics_engine_shutdown.c",
+    "symbol": "mmd_physics_engine_shutdown",
     "subsystem": "physics"
   },
   {
     "va": "1400027b0",
-    "file": "src/app/physics/physics_util_030.c",
-    "symbol": "mmd_bt_030",
+    "file": "src/app/physics/physics_engine_init.c",
+    "symbol": "mmd_physics_engine_init",
     "subsystem": "physics"
   },
   {
     "va": "140006ea0",
-    "file": "src/app/physics/physics_util_034.c",
-    "symbol": "mmd_bt_034",
+    "file": "src/app/physics/physics_debug_sphere.c",
+    "symbol": "mmd_physics_debug_sphere",
     "subsystem": "physics"
   },
   {
     "va": "140007020",
-    "file": "src/app/physics/physics_util_035.c",
-    "symbol": "mmd_bt_035",
+    "file": "src/app/physics/physics_debug_box.c",
+    "symbol": "mmd_physics_debug_box",
     "subsystem": "physics"
   },
   {
     "va": "140007190",
-    "file": "src/app/physics/physics_util_036.c",
-    "symbol": "mmd_bt_036",
+    "file": "src/app/physics/physics_debug_capsule.c",
+    "symbol": "mmd_physics_debug_capsule",
     "subsystem": "physics"
   },
   {
     "va": "140007500",
-    "file": "src/app/physics/physics_util_037.c",
-    "symbol": "mmd_bt_037",
+    "file": "src/app/physics/physics_debug_color.c",
+    "symbol": "mmd_physics_debug_color",
     "subsystem": "physics"
   },
   {
     "va": "140007690",
-    "file": "src/app/physics/physics_util_038.c",
-    "symbol": "mmd_bt_038",
+    "file": "src/app/physics/physics_debug_restore.c",
+    "symbol": "mmd_physics_debug_restore",
     "subsystem": "physics"
   },
   {
     "va": "140007730",
-    "file": "src/app/physics/physics_util_039.c",
-    "symbol": "mmd_bt_039",
+    "file": "src/app/physics/engine_context_shutdown.c",
+    "symbol": "mmd_engine_context_shutdown",
     "subsystem": "physics"
   },
   {
     "va": "1400078c0",
-    "file": "src/app/physics/physics_util_040.c",
-    "symbol": "mmd_bt_040",
+    "file": "src/app/physics/engine_context_init.c",
+    "symbol": "mmd_engine_context_init",
     "subsystem": "physics"
   },
   {
     "va": "140007a30",
-    "file": "src/app/physics/physics_util_041.c",
-    "symbol": "mmd_bt_041",
+    "file": "src/app/physics/engine_device_create.c",
+    "symbol": "mmd_engine_device_create",
     "subsystem": "physics"
   },
   {
@@ -2149,86 +2149,80 @@
   },
   {
     "va": "1400e35e0",
-    "file": "src/app/physics/physics_util_107.c",
-    "symbol": "mmd_bt_107",
+    "file": "src/app/physics/nvapi_initialize_mode.c",
+    "symbol": "mmd_nvapi_initialize_mode",
     "subsystem": "physics"
   },
   {
     "va": "1400e3900",
-    "file": "src/app/physics/physics_util_111.c",
-    "symbol": "mmd_bt_111",
+    "file": "src/app/physics/nvapi_initialize_fallback.c",
+    "symbol": "mmd_nvapi_initialize_fallback",
     "subsystem": "physics"
   },
   {
     "va": "1400e3b40",
-    "file": "src/app/physics/physics_util_114.c",
-    "symbol": "mmd_bt_114",
+    "file": "src/app/physics/nvapi_create_context.c",
+    "symbol": "mmd_nvapi_create_context",
     "subsystem": "physics"
   },
   {
     "va": "1400e3c10",
-    "file": "src/app/physics/physics_util_115.c",
-    "symbol": "mmd_bt_115",
+    "file": "src/app/physics/nvapi_destroy_context.c",
+    "symbol": "mmd_nvapi_destroy_context",
     "subsystem": "physics"
   },
   {
     "va": "1400e3cd0",
-    "file": "src/app/physics/physics_util_116.c",
-    "symbol": "mmd_bt_116",
+    "file": "src/app/physics/nvapi_check_context.c",
+    "symbol": "mmd_nvapi_check_context",
     "subsystem": "physics"
   },
   {
     "va": "1400e3e50",
-    "file": "src/app/physics/physics_util_118.c",
-    "symbol": "mmd_bt_118",
+    "file": "src/app/physics/nvapi_query_state.c",
+    "symbol": "mmd_nvapi_query_state",
     "subsystem": "physics"
   },
   {
     "va": "1400e4310",
-    "file": "src/app/physics/physics_util_124.c",
-    "symbol": "mmd_bt_124",
+    "file": "src/app/physics/nvapi_set_frame_interval.c",
+    "symbol": "mmd_nvapi_set_frame_interval",
     "subsystem": "physics"
   },
   {
     "va": "1400e4890",
-    "file": "src/app/physics/physics_util_131.c",
-    "symbol": "mmd_bt_131",
-    "subsystem": "physics"
-  },
-  {
-    "va": "1400e7f60",
-    "file": "src/app/physics/bt_aligned_alloc.c",
-    "symbol": "mmd_bt_aligned_alloc",
+    "file": "src/app/physics/nvapi_set_enabled.c",
+    "symbol": "mmd_nvapi_set_enabled",
     "subsystem": "physics"
   },
   {
     "va": "1400e7fb0",
-    "file": "src/app/physics/bt_aligned_free.c",
-    "symbol": "mmd_bt_aligned_free",
+    "file": "src/app/physics/aligned_free.c",
+    "symbol": "mmd_aligned_free",
     "subsystem": "physics"
   },
   {
     "va": "14011aca0",
-    "file": "src/app/physics/physics_util_640.c",
-    "symbol": "mmd_bt_640",
+    "file": "src/app/physics/media_type_set_major.c",
+    "symbol": "mmd_media_type_set_major",
     "subsystem": "physics"
   },
   {
     "va": "14011acc0",
-    "file": "src/app/physics/physics_util_641.c",
-    "symbol": "mmd_bt_641",
+    "file": "src/app/physics/media_type_set_subtype.c",
+    "symbol": "mmd_media_type_set_subtype",
     "subsystem": "physics"
   },
   {
     "va": "14011ace0",
-    "file": "src/app/physics/physics_util_642.c",
-    "symbol": "FUN_14011ace0",
+    "file": "src/app/physics/media_type_clear.c",
+    "symbol": "mmd_media_type_clear",
     "subsystem": "physics"
   },
   {
     "va": "14011ad30",
-    "file": "src/app/physics/physics_util_643.c",
-    "symbol": "mmd_bt_643",
+    "file": "src/app/physics/media_type_init.c",
+    "symbol": "mmd_media_type_init",
     "subsystem": "physics"
   },
   {

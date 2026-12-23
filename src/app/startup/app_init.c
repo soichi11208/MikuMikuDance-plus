@@ -112,7 +112,7 @@ unsigned char mmd_app_init(HINSTANCE a0)
   mem = operator_new(0x3aa88);
   app[0x142dc] = mem;
   memset(mem, 0, 0x3aa88);
-  mmd_bt_040(app[0x142dc]);
+  mmd_engine_context_init(app[0x142dc]);
   ptr = operator_new(0x290);
   node = NULL;
   if (ptr != NULL) {

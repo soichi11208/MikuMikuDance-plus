@@ -16,8 +16,8 @@ uint64_t mmd_model_018(int64_t ctx)
   v = off;
   if (0 < *(int *)(ctx + 0x357c)) {
     do {
-      mmd_bt_031(*(int64_t *)(ctx + 0x70),
-                    *(int *)(v + 0x90 + *(int64_t *)(ctx + 0x3570)));
+      mmd_physics_remove_constraint((void *)*(int64_t *)(ctx + 0x70),
+                    (uint32_t)*(int *)(v + 0x90 + *(int64_t *)(ctx + 0x3570)));
       mem = *(void **)(v + 0x18 + *(int64_t *)(ctx + 0x3570));
       if (mem != NULL) {
         operator_delete__(mem);
@@ -41,8 +41,8 @@ uint64_t mmd_model_018(int64_t ctx)
   v = off;
   if (0 < *(int *)(ctx + 0x3578)) {
     do {
-      mmd_bt_032(*(int64_t *)(ctx + 0x70),
-                    *(int *)(v + 0x60 + *(int64_t *)(ctx + 0x3568)));
+      mmd_physics_remove_body((void *)*(int64_t *)(ctx + 0x70),
+                    (uint32_t)*(int *)(v + 0x60 + *(int64_t *)(ctx + 0x3568)));
       mem = *(void **)(v + 0x18 + *(int64_t *)(ctx + 0x3568));
       if (mem != NULL) {
         operator_delete__(mem);

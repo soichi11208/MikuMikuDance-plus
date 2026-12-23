@@ -404,10 +404,9 @@ uint32_t SetBkColor(void *handle,uint32_t rgb)
 int GetDeviceCaps(void *dc,int index)
 { (void)dc; if (index==88 || index==90) return 96; if (index==12) return 32; if (index==14) return 1; return 0; }
 
-/* ---- text rendering with stb_truetype (public domain / MIT) ---- */
 static unsigned char *g_font_data=NULL;
 static stbtt_fontinfo g_font;
-static int g_font_state=0; /* 0=untried, 1=ok, -1=failed */
+static int g_font_state=0;
 static void ensure_font(void)
 {
     if (g_font_state) return;

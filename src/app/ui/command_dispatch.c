@@ -2892,7 +2892,7 @@ code_r0x000140049149:
         cp3 = cp7;
         s_val0 = cp1;
         if (cp1 != NULL) {
-          mmd_bt_003((uint64_t)cp1, 0x24, i, &UNK_1400542e0);
+          mmd_repeat_callback((uint64_t)cp1, 0x24, i, &UNK_1400542e0);
           cp3 = cp1;
         }
         *(uint8_t **)
@@ -2962,7 +2962,7 @@ code_r0x000140049149:
         s_val0 = cp1;
         if (cp1 != NULL) {
           cp2 = &UNK_1400542e0;
-          mmd_bt_003((uint64_t)cp1, 0x40, k * 3, &UNK_1400542e0);
+          mmd_repeat_callback((uint64_t)cp1, 0x40, k * 3, &UNK_1400542e0);
           cp3 = cp1;
         }
         *(uint8_t **)
@@ -5520,7 +5520,7 @@ code_r0x00014004076c:
           cp3 = cp7;
           s_ptr0 = cp1;
           if (cp1 != NULL) {
-            mmd_bt_003((uint64_t)cp1, 0x54, (uint32_t)s_val0, &UNK_1400542e0);
+            mmd_repeat_callback((uint64_t)cp1, 0x54, (uint32_t)s_val0, &UNK_1400542e0);
             cp3 = cp1;
           }
           app[0x72] = cp3;
@@ -6664,7 +6664,7 @@ code_r0x00014004076c:
         cp3 = cp7;
         s_val0 = cp1;
         if (cp1 != NULL) {
-          mmd_bt_003((uint64_t)cp1, 0x24, i, &UNK_1400542e0);
+          mmd_repeat_callback((uint64_t)cp1, 0x24, i, &UNK_1400542e0);
           cp3 = cp1;
         }
         *(uint8_t **)
@@ -6733,7 +6733,7 @@ code_r0x00014004076c:
         cp3 = cp7;
         s_val0 = cp1;
         if (cp1 != NULL) {
-          mmd_bt_003((uint64_t)cp1, 0x40, k * 3, &UNK_1400542e0);
+          mmd_repeat_callback((uint64_t)cp1, 0x40, k * 3, &UNK_1400542e0);
           cp3 = cp1;
         }
         *(uint8_t **)
@@ -7081,7 +7081,7 @@ code_r0x00014004076c:
     cp3 = cp7;
     s_val0 = cp1;
     if (cp1 != NULL) {
-      mmd_bt_003((uint64_t)cp1, 0x24, i, &UNK_1400542e0);
+      mmd_repeat_callback((uint64_t)cp1, 0x24, i, &UNK_1400542e0);
       cp3 = cp1;
     }
     *(uint8_t **)
@@ -7148,7 +7148,7 @@ code_r0x00014004076c:
     cp3 = cp7;
     s_val0 = cp1;
     if (cp1 != NULL) {
-      mmd_bt_003((uint64_t)cp1, 0x40, k * 3, &UNK_1400542e0);
+      mmd_repeat_callback((uint64_t)cp1, 0x40, k * 3, &UNK_1400542e0);
       cp3 = cp1;
     }
     *(uint8_t **)
@@ -8711,7 +8711,7 @@ code_r0x0001400405d3:
         cp3 = cp7;
         s_val0 = cp1;
         if (cp1 != NULL) {
-          mmd_bt_003((uint64_t)cp1, 0x30, i, &UNK_1400542e0);
+          mmd_repeat_callback((uint64_t)cp1, 0x30, i, &UNK_1400542e0);
           cp3 = cp1;
         }
         app[0x71] = cp3;
@@ -8816,7 +8816,7 @@ code_r0x0001400405d3:
       cp3 = cp7;
       s_val0 = cp1;
       if (cp1 != NULL) {
-        mmd_bt_003((uint64_t)cp1, 0x24, i, &UNK_1400542e0);
+        mmd_repeat_callback((uint64_t)cp1, 0x24, i, &UNK_1400542e0);
         cp3 = cp1;
       }
       *(uint8_t **)
@@ -8978,7 +8978,7 @@ code_r0x0001400405d3:
       cp3 = cp7;
       s_val0 = cp1;
       if (cp1 != NULL) {
-        mmd_bt_003((uint64_t)cp1, 0x24, i, &UNK_1400542e0);
+        mmd_repeat_callback((uint64_t)cp1, 0x24, i, &UNK_1400542e0);
         cp3 = cp1;
       }
       *(uint8_t **)

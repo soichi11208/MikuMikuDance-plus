@@ -1,4 +1,6 @@
 #include "mmd_physics.h"
+#include "mmd_physics_engine.h"
+#include "mmd_model_physics.h"
 
 #include "btBulletDynamicsCommon.h"
 #include "BulletCollision/BroadphaseCollision/btAxisSweep3.h"
@@ -7,7 +9,6 @@
 #include "BulletCollision/CollisionShapes/btSphereShape.h"
 #include "BulletCollision/CollisionShapes/btStaticPlaneShape.h"
 #include "BulletDynamics/ConstraintSolver/btGeneric6DofSpringConstraint.h"
-#include "LinearMath/btDefaultMotionState.h"
 
 #include <cmath>
 #include <cstddef>
@@ -16,79 +17,28 @@
 #include <new>
 #include <vector>
 
-/* MMD calls this D3DX helper with the row-vector matrices it builds itself. */
 extern "C" void *mmd_D3DXQuaternionRotationMatrix(void *out, const void *matrix);
-extern "C" uint64_t mmd_bt_034(int64_t *, float, uint64_t);
-extern "C" uint64_t mmd_bt_035(int64_t *, float, float, float, uint64_t);
-extern "C" uint64_t mmd_bt_036(int64_t *, uint32_t, float, uint64_t);
-extern "C" uint64_t mmd_bt_037(int64_t, uint32_t, uint8_t, uint8_t);
+extern "C" void *mmd_D3DXMatrixRotationX(void *out, float angle);
+extern "C" void *mmd_D3DXMatrixRotationY(void *out, float angle);
+extern "C" void *mmd_D3DXMatrixRotationZ(void *out, float angle);
+extern "C" void *mmd_D3DXMatrixTranslation(void *out, float x, float y, float z);
+extern "C" void *mmd_D3DXMatrixMultiply(void *out, const void *a, const void *b);
+extern "C" void mmd_physics_debug_sphere(int64_t *engine, float radius, uint64_t matrix);
+extern "C" void mmd_physics_debug_box(int64_t *engine, float x, float y, float z, uint64_t matrix);
+extern "C" void mmd_physics_debug_capsule(int64_t *engine, uint32_t radius, float half_height, uint64_t matrix);
+extern "C" void mmd_physics_debug_color(int64_t engine, uint32_t arg, uint8_t n, uint8_t flags);
 
-struct MmdPhysicsEngine;
-struct MmdPhysicsBody;
 struct MmdPhysicsState;
 
-struct MmdPhysicsEngine {
-    void *engine_ctx;            /* 0x00 */
-    void *debug_resources[10];   /* 0x08 .. 0x50, owned by physics_util_030.c */
-    void *collision_configuration; /* 0x58 */
-    void *dispatcher;            /* 0x60 */
-    void *broadphase;            /* 0x68 */
-    void *internal_state;        /* 0x70, replaces the old constraint id counter */
-    void *solver;                /* 0x78 */
-    void *world;                 /* 0x80 */
-    void *ground_body;           /* 0x88 */
-};
-static_assert(sizeof(MmdPhysicsEngine) == 0x90, "engine layout");
-static_assert(offsetof(MmdPhysicsEngine, internal_state) == 0x70, "state slot");
 
-/*
- * MMD's decompiled physics sync code directly reads/writes the rigid body
- * transform at +0x10 and the linear/angular velocities at +0x150/+0x160, and
- * calls the motion-state setter through body+0x218.  Keep those mirrors and a
- * small hand-built vtable facade so the restored glue stays source-compatible
- * while the actual simulation runs on upstream Bullet 2.75 objects.
- */
-struct alignas(16) MmdPhysicsBody {
-    uint8_t reserved0[0x10];
-    uint8_t transform[0x40];     /* 0x10: mirrored btTransform */
-    uint8_t interpolation_transform[0x40]; /* 0x50 */
-    uint8_t interpolation_linear_velocity[0x10]; /* 0x90 */
-    uint8_t interpolation_angular_velocity[0x10]; /* 0xa0 */
-    uint8_t pad_b[0xe0 - 0xb0];
-    uint32_t collision_flags;    /* 0xe0 */
-    uint8_t pad_c[0x150 - 0xe4];
-    uint8_t linear_velocity[0x10];  /* 0x150 */
-    uint8_t angular_velocity[0x10]; /* 0x160 */
-    uint8_t pad_d[0x218 - 0x170];
-    void *motion_facade;         /* 0x218: setter facade used by physics_body_sync */
-
+struct MmdBodyEntry {
     uint32_t id;
-    uint32_t pad3;
     btRigidBody *body;
-    btCollisionShape *shape;
-    btMotionState *motion;
-    MmdPhysicsEngine *engine;
-};
-static_assert(offsetof(MmdPhysicsBody, transform) == 0x10, "transform mirror");
-static_assert(offsetof(MmdPhysicsBody, interpolation_transform) == 0x50, "interpolation mirror");
-static_assert(offsetof(MmdPhysicsBody, interpolation_linear_velocity) == 0x90, "interpolation velocity mirror");
-static_assert(offsetof(MmdPhysicsBody, interpolation_angular_velocity) == 0xa0, "interpolation velocity mirror");
-static_assert(offsetof(MmdPhysicsBody, collision_flags) == 0xe0, "collision flag mirror");
-static_assert(offsetof(MmdPhysicsBody, linear_velocity) == 0x150, "velocity mirror");
-static_assert(offsetof(MmdPhysicsBody, angular_velocity) == 0x160, "velocity mirror");
-static_assert(offsetof(MmdPhysicsBody, motion_facade) == 0x218, "facade mirror");
-static_assert(sizeof(btTransform) == 0x40, "btTransform layout");
-
-struct MmdMotionFacade {
-    void **vtable;
-    MmdPhysicsBody *owner;
 };
 
-struct MmdConstraintRecord {
+struct MmdConstraintEntry {
     uint32_t id;
     btTypedConstraint *constraint;
-    btRigidBody *body_a;
-    btRigidBody *body_b;
 };
 
 struct MmdPhysicsState {
@@ -101,159 +51,122 @@ struct MmdPhysicsState {
     btCollisionShape *ground_shape;
     btMotionState *ground_motion;
     btRigidBody *ground;
-    std::vector<MmdPhysicsBody *> bodies;
-    std::vector<MmdConstraintRecord> constraints;
+    std::vector<MmdBodyEntry> bodies;
+    std::vector<MmdConstraintEntry> constraints;
     uint32_t next_body_id;
     uint32_t next_constraint_id;
 };
 
-static uint64_t facade_set_world_transform(void *self, const void *transform);
-static void *g_motion_facade_vtable[3] = {
-    nullptr, nullptr, reinterpret_cast<void *>(&facade_set_world_transform)
-};
-
 class MmdMotionState : public btMotionState {
 public:
-    explicit MmdMotionState(MmdPhysicsBody *owner) : m_owner(owner) {}
-    virtual void getWorldTransform(btTransform &worldTrans) const {
-        std::memcpy(&worldTrans, m_owner->transform, sizeof(btTransform));
-    }
-    virtual void setWorldTransform(const btTransform &worldTrans) {
-        std::memcpy(m_owner->transform, &worldTrans, sizeof(btTransform));
-    }
+    explicit MmdMotionState(const btTransform &transform) : m_transform(transform) {}
+
+    void getWorldTransform(btTransform &world) const override { world = m_transform; }
+    void setWorldTransform(const btTransform &world) override { m_transform = world; }
+
 private:
-    MmdPhysicsBody *m_owner;
+    btTransform m_transform;
 };
 
-static uint64_t facade_set_world_transform(void *self, const void *transform)
-{
-    MmdMotionFacade *facade = static_cast<MmdMotionFacade *>(self);
-    if (facade == nullptr || facade->owner == nullptr || transform == nullptr) {
-        return 0;
-    }
-    MmdPhysicsBody *body = facade->owner;
-    std::memcpy(body->transform, transform, sizeof(btTransform));
-    if (body->body != nullptr) {
-        btTransform value;
-        std::memcpy(&value, transform, sizeof(value));
-        body->body->setWorldTransform(value);
-    }
-    return 0;
-}
-
-static MmdPhysicsState *physics_state(void *engine_ptr)
+static MmdPhysicsState *get_state(void *engine_ptr)
 {
     MmdPhysicsEngine *engine = static_cast<MmdPhysicsEngine *>(engine_ptr);
-    return engine != nullptr ? static_cast<MmdPhysicsState *>(engine->internal_state) : nullptr;
+    return engine != nullptr ? engine->state : nullptr;
 }
 
-static btTransform transform_from_matrix4(const float *m)
+static btTransform transform_from_matrix(const float *matrix)
+{
+    btMatrix3x3 basis(
+        matrix[0], matrix[4], matrix[8],
+        matrix[1], matrix[5], matrix[9],
+        matrix[2], matrix[6], matrix[10]);
+    return btTransform(basis, btVector3(matrix[12], matrix[13], matrix[14]));
+}
+
+static btTransform transform_from_matrix_quaternion(const float *matrix)
 {
     float q[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-    mmd_D3DXQuaternionRotationMatrix(q, m);
+    mmd_D3DXQuaternionRotationMatrix(q, matrix);
     btMatrix3x3 basis;
     basis.setRotation(btQuaternion(q[0], q[1], q[2], q[3]));
-    return btTransform(basis, btVector3(m[12], m[13], m[14]));
+    return btTransform(basis, btVector3(matrix[12], matrix[13], matrix[14]));
 }
 
-static btTransform transform_from_quat_origin(const uint64_t *quat, const uint64_t *origin)
+static btTransform transform_from_quaternion_origin(const float *quaternion, const float *origin)
 {
-    const float *q = reinterpret_cast<const float *>(quat);
-    float o[3];
-    std::memcpy(o, origin, sizeof(o));
     btMatrix3x3 basis;
-    basis.setRotation(btQuaternion(q[0], q[1], q[2], q[3]));
-    return btTransform(basis, btVector3(o[0], o[1], o[2]));
+    basis.setRotation(btQuaternion(quaternion[0], quaternion[1], quaternion[2], quaternion[3]));
+    return btTransform(basis, btVector3(origin[0], origin[1], origin[2]));
+}
+
+static void matrix_from_transform(const btTransform &transform, float *matrix)
+{
+    const btMatrix3x3 &basis = transform.getBasis();
+    const btVector3 &origin = transform.getOrigin();
+    for (int row = 0; row < 3; ++row) {
+        for (int column = 0; column < 3; ++column) {
+            matrix[column * 4 + row] = basis[row][column];
+        }
+        matrix[row * 4 + 3] = 0.0f;
+    }
+    matrix[12] = origin.x();
+    matrix[13] = origin.y();
+    matrix[14] = origin.z();
+    matrix[15] = 1.0f;
 }
 
 static float wrap_angle(float value)
 {
     const float two_pi = 6.2831855f;
     const float pi = 3.1415927f;
-    float v = std::fmod(value, two_pi);
-    if (v < -pi) {
-        v += two_pi;
-    } else if (v > pi) {
-        v -= two_pi;
+    float wrapped = std::fmod(value, two_pi);
+    if (wrapped < -pi) {
+        wrapped += two_pi;
+    } else if (wrapped > pi) {
+        wrapped -= two_pi;
     }
-    return v;
+    return wrapped;
 }
 
-static void mirror_from_body(MmdPhysicsBody *body)
+static void destroy_constraint(MmdPhysicsState *state, size_t index)
 {
-    const btTransform &t = body->body->getWorldTransform();
-    std::memcpy(body->transform, &t, sizeof(t));
-    const btTransform &it = body->body->getInterpolationWorldTransform();
-    std::memcpy(body->interpolation_transform, &it, sizeof(it));
-    btVector3 interpolation_linear = body->body->getInterpolationLinearVelocity();
-    btVector3 interpolation_angular = body->body->getInterpolationAngularVelocity();
-    std::memcpy(body->interpolation_linear_velocity, &interpolation_linear, sizeof(interpolation_linear));
-    std::memcpy(body->interpolation_angular_velocity, &interpolation_angular, sizeof(interpolation_angular));
-    btVector3 linear = body->body->getLinearVelocity();
-    btVector3 angular = body->body->getAngularVelocity();
-    std::memcpy(body->linear_velocity, &linear, sizeof(linear));
-    std::memcpy(body->angular_velocity, &angular, sizeof(angular));
-    body->collision_flags = static_cast<uint32_t>(body->body->getCollisionFlags());
-}
-
-static void mirror_to_body(MmdPhysicsBody *body)
-{
-    btTransform t;
-    btTransform interpolation_transform;
-    btVector3 interpolation_linear;
-    btVector3 interpolation_angular;
-    btVector3 linear;
-    btVector3 angular;
-    std::memcpy(&t, body->transform, sizeof(t));
-    std::memcpy(&interpolation_transform, body->interpolation_transform, sizeof(interpolation_transform));
-    std::memcpy(&interpolation_linear, body->interpolation_linear_velocity, sizeof(interpolation_linear));
-    std::memcpy(&interpolation_angular, body->interpolation_angular_velocity, sizeof(interpolation_angular));
-    std::memcpy(&linear, body->linear_velocity, sizeof(linear));
-    std::memcpy(&angular, body->angular_velocity, sizeof(angular));
-    body->body->setWorldTransform(t);
-    body->body->setInterpolationWorldTransform(interpolation_transform);
-    body->body->setInterpolationLinearVelocity(interpolation_linear);
-    body->body->setInterpolationAngularVelocity(interpolation_angular);
-    body->body->setLinearVelocity(linear);
-    body->body->setAngularVelocity(angular);
-    body->body->setCollisionFlags(static_cast<int>(body->collision_flags));
-}
-
-static void destroy_body_record(MmdPhysicsState *state, std::vector<MmdPhysicsBody *>::iterator it)
-{
-    MmdPhysicsBody *body = *it;
-    if (body->body != nullptr) {
-        state->world->removeRigidBody(body->body);
-    }
-    if (body->body != nullptr) delete body->body;
-    if (body->shape != nullptr) delete body->shape;
-    if (body->motion != nullptr) delete body->motion;
-    if (body->motion_facade != nullptr) delete static_cast<MmdMotionFacade *>(body->motion_facade);
-    state->bodies.erase(it);
-    delete body;
+    btTypedConstraint *constraint = state->constraints[index].constraint;
+    state->world->removeConstraint(constraint);
+    delete constraint;
+    state->constraints.erase(state->constraints.begin() + static_cast<std::ptrdiff_t>(index));
 }
 
 static void remove_constraints_for_body(MmdPhysicsState *state, btRigidBody *body)
 {
-    for (size_t i = 0; i < state->constraints.size(); ) {
-        MmdConstraintRecord &rec = state->constraints[i];
-        if (rec.body_a == body || rec.body_b == body) {
-            if (rec.constraint != nullptr) {
-                state->world->removeConstraint(rec.constraint);
-                delete rec.constraint;
-            }
-            state->constraints.erase(state->constraints.begin() + static_cast<std::ptrdiff_t>(i));
+    for (size_t i = 0; i < state->constraints.size();) {
+        btTypedConstraint *constraint = state->constraints[i].constraint;
+        if (&constraint->getRigidBodyA() == body || &constraint->getRigidBodyB() == body) {
+            destroy_constraint(state, i);
         } else {
             ++i;
         }
     }
 }
 
+static void destroy_body(MmdPhysicsState *state, size_t index)
+{
+    btRigidBody *body = state->bodies[index].body;
+    btCollisionShape *shape = body->getCollisionShape();
+    btMotionState *motion = body->getMotionState();
+    remove_constraints_for_body(state, body);
+    state->world->removeRigidBody(body);
+    delete body;
+    delete shape;
+    delete motion;
+    state->bodies.erase(state->bodies.begin() + static_cast<std::ptrdiff_t>(index));
+}
+
 extern "C" uint8_t mmd_physics_init(void *engine_ptr)
 {
     MmdPhysicsEngine *engine = static_cast<MmdPhysicsEngine *>(engine_ptr);
     if (engine == nullptr) return 0;
-    if (engine->internal_state != nullptr) mmd_physics_shutdown(engine);
+    if (engine->state != nullptr) mmd_physics_shutdown(engine);
+
     MmdPhysicsState *state = new (std::nothrow) MmdPhysicsState();
     if (state == nullptr) return 0;
     state->engine = engine;
@@ -261,289 +174,273 @@ extern "C" uint8_t mmd_physics_init(void *engine_ptr)
     state->dispatcher = new btCollisionDispatcher(state->config);
     state->broadphase = new bt32BitAxisSweep3(
         btVector3(-10000.0f, -10000.0f, -10000.0f),
-        btVector3(10000.0f, 10000.0f, 10000.0f), 1500000u);
+        btVector3(10000.0f, 10000.0f, 10000.0f),
+        1500000);
     state->solver = new btSequentialImpulseConstraintSolver();
-    state->world = new btDiscreteDynamicsWorld(state->dispatcher, state->broadphase, state->solver, state->config);
+    state->world = new btDiscreteDynamicsWorld(
+        state->dispatcher, state->broadphase, state->solver, state->config);
     state->world->setForceUpdateAllAabbs(false);
     state->world->setGravity(btVector3(0.0f, -98.0f, 0.0f));
+
     state->ground_shape = new btStaticPlaneShape(btVector3(0.0f, 1.0f, 0.0f), 0.0f);
     state->ground_motion = new btDefaultMotionState(btTransform::getIdentity());
-    btRigidBody::btRigidBodyConstructionInfo ground_info(0.0f, state->ground_motion, state->ground_shape, btVector3(0.0f, 0.0f, 0.0f));
+    btRigidBody::btRigidBodyConstructionInfo ground_info(
+        0.0f, state->ground_motion, state->ground_shape, btVector3(0.0f, 0.0f, 0.0f));
     state->ground = new btRigidBody(ground_info);
     state->world->addRigidBody(state->ground, static_cast<short>(0x8000), static_cast<short>(0xffff));
     state->ground->setRestitution(0.88f);
-    state->next_body_id = 1; /* the ground object consumed the original id 0 */
+    state->next_body_id = 1;
     state->next_constraint_id = 0;
-    engine->collision_configuration = state->config;
-    engine->dispatcher = state->dispatcher;
-    engine->broadphase = state->broadphase;
-    engine->internal_state = state;
-    engine->solver = state->solver;
-    engine->world = state->world;
-    engine->ground_body = state->ground;
+    engine->state = state;
     return 1;
 }
 
 extern "C" void mmd_physics_shutdown(void *engine_ptr)
 {
     MmdPhysicsEngine *engine = static_cast<MmdPhysicsEngine *>(engine_ptr);
-    if (engine == nullptr) return;
-    MmdPhysicsState *state = static_cast<MmdPhysicsState *>(engine->internal_state);
-    if (state == nullptr) return;
+    if (engine == nullptr || engine->state == nullptr) return;
+    MmdPhysicsState *state = engine->state;
+
     if (state->world != nullptr) {
-        for (size_t i = 0; i < state->constraints.size(); ++i) {
-            if (state->constraints[i].constraint != nullptr) {
-                state->world->removeConstraint(state->constraints[i].constraint);
-                delete state->constraints[i].constraint;
-            }
+        while (!state->constraints.empty()) {
+            destroy_constraint(state, state->constraints.size() - 1);
         }
-        state->constraints.clear();
         while (!state->bodies.empty()) {
-            destroy_body_record(state, state->bodies.begin());
+            destroy_body(state, state->bodies.size() - 1);
         }
-        if (state->ground != nullptr) {
-            state->world->removeRigidBody(state->ground);
-        }
+        if (state->ground != nullptr) state->world->removeRigidBody(state->ground);
     }
-    if (state->ground != nullptr) delete state->ground;
-    if (state->ground_motion != nullptr) delete state->ground_motion;
-    if (state->ground_shape != nullptr) delete state->ground_shape;
-    if (state->world != nullptr) delete state->world;
-    if (state->solver != nullptr) delete state->solver;
-    if (state->broadphase != nullptr) delete state->broadphase;
-    if (state->dispatcher != nullptr) delete state->dispatcher;
-    if (state->config != nullptr) delete state->config;
-    engine->collision_configuration = nullptr;
-    engine->dispatcher = nullptr;
-    engine->broadphase = nullptr;
-    engine->internal_state = nullptr;
-    engine->solver = nullptr;
-    engine->world = nullptr;
-    engine->ground_body = nullptr;
+    delete state->ground;
+    delete state->ground_motion;
+    delete state->ground_shape;
+    delete state->world;
+    delete state->solver;
+    delete state->broadphase;
+    delete state->dispatcher;
+    delete state->config;
     delete state;
+    engine->state = nullptr;
 }
 
 extern "C" uint32_t mmd_physics_step_simulation(void *engine_ptr, float time_step, int max_sub_steps, float fixed_time_step)
 {
-    MmdPhysicsState *state = physics_state(engine_ptr);
+    MmdPhysicsState *state = get_state(engine_ptr);
     if (state == nullptr || state->world == nullptr) return 0;
-    for (size_t i = 0; i < state->bodies.size(); ++i) {
-        mirror_to_body(state->bodies[i]);
-    }
-    int result = state->world->stepSimulation(time_step, max_sub_steps, fixed_time_step);
-    for (size_t i = 0; i < state->bodies.size(); ++i) {
-        mirror_from_body(state->bodies[i]);
-    }
-    return static_cast<uint32_t>(result);
+    return static_cast<uint32_t>(state->world->stepSimulation(time_step, max_sub_steps, fixed_time_step));
 }
 
 extern "C" void mmd_physics_set_gravity(void *engine_ptr, const float *gravity)
 {
-    MmdPhysicsState *state = physics_state(engine_ptr);
+    MmdPhysicsState *state = get_state(engine_ptr);
     if (state == nullptr || state->world == nullptr || gravity == nullptr) return;
     state->world->setGravity(btVector3(gravity[0], gravity[1], gravity[2]));
 }
 
 extern "C" void mmd_physics_set_ground_collision_flags(void *engine_ptr, int flags)
 {
-    MmdPhysicsState *state = physics_state(engine_ptr);
+    MmdPhysicsState *state = get_state(engine_ptr);
     if (state == nullptr || state->ground == nullptr) return;
     state->ground->setCollisionFlags(flags);
 }
 
 extern "C" void mmd_physics_reset_solver(void *engine_ptr)
 {
-    MmdPhysicsState *state = physics_state(engine_ptr);
+    MmdPhysicsState *state = get_state(engine_ptr);
     if (state == nullptr || state->solver == nullptr) return;
     state->solver->reset();
 }
 
-extern "C" uint64_t *mmd_bt_rigidbody_create(int64_t a0, uint64_t *a1, uint8_t a2, float *a3, uint32_t *a4, uint8_t a5, float a6, float a7, float a8, float a9, float a10, uint32_t a11, uint16_t a12)
+extern "C" uint32_t mmd_physics_create_body(void *engine_ptr, int shape_type, const float *size, const float *matrix,
+                                                int mode, float mass, float linear_damping, float angular_damping,
+                                                float restitution, float friction, uint32_t group, uint16_t mask,
+                                                void **body_out)
 {
-    MmdPhysicsState *state = physics_state(reinterpret_cast<void *>(a0));
-    if (state == nullptr || state->world == nullptr || a1 == nullptr || a3 == nullptr || a4 == nullptr) {
-        return a1;
+    if (body_out != nullptr) *body_out = nullptr;
+    MmdPhysicsState *state = get_state(engine_ptr);
+    if (state == nullptr || state->world == nullptr || size == nullptr || matrix == nullptr) {
+        return 0xffffffffu;
     }
+
     btCollisionShape *shape = nullptr;
-    if (a2 == 0) {
-        shape = new btSphereShape(a3[0]);
-    } else if (a2 == 1) {
-        shape = new btBoxShape(btVector3(a3[0], a3[1], a3[2]));
-    } else if (a2 == 2) {
-        shape = new btCapsuleShape(a3[0], a3[1]);
+    if (shape_type == 0) {
+        shape = new btSphereShape(size[0]);
+    } else if (shape_type == 1) {
+        shape = new btBoxShape(btVector3(size[0], size[1], size[2]));
+    } else if (shape_type == 2) {
+        shape = new btCapsuleShape(size[0], size[1]);
     } else {
-        a1[0] = 0xffffffffULL;
-        a1[1] = 0;
-        return a1;
+        return 0xffffffffu;
     }
-    MmdPhysicsBody *wrapper = new (std::nothrow) MmdPhysicsBody();
-    if (wrapper == nullptr) {
-        delete shape;
-        a1[0] = 0xffffffffULL;
-        a1[1] = 0;
-        return a1;
-    }
-    std::memset(wrapper, 0, sizeof(*wrapper));
-    wrapper->id = state->next_body_id++;
-    wrapper->shape = shape;
-    wrapper->engine = state->engine;
-    btTransform initial = transform_from_matrix4(reinterpret_cast<const float *>(a4));
-    std::memcpy(wrapper->transform, &initial, sizeof(initial));
-    MmdMotionState *motion = new MmdMotionState(wrapper);
-    wrapper->motion = motion;
-    float mass = (a5 == 0) ? 0.0f : a6;
+
+    btTransform initial = transform_from_matrix_quaternion(matrix);
+    MmdMotionState *motion = new MmdMotionState(initial);
+    float body_mass = (mode == 0) ? 0.0f : mass;
     btVector3 local_inertia(0.0f, 0.0f, 0.0f);
-    shape->calculateLocalInertia(mass, local_inertia);
-    btRigidBody::btRigidBodyConstructionInfo info(mass, motion, shape, local_inertia);
+    shape->calculateLocalInertia(body_mass, local_inertia);
+    btRigidBody::btRigidBodyConstructionInfo info(body_mass, motion, shape, local_inertia);
     btRigidBody *body = new btRigidBody(info);
-    wrapper->body = body;
-    MmdMotionFacade *facade = new (std::nothrow) MmdMotionFacade();
-    if (facade == nullptr) {
-        delete body;
-        delete motion;
-        delete shape;
-        delete wrapper;
-        a1[0] = 0xffffffffULL;
-        a1[1] = 0;
-        return a1;
-    }
-    facade->vtable = g_motion_facade_vtable;
-    facade->owner = wrapper;
-    wrapper->motion_facade = facade;
-    short group = static_cast<short>(1u << (a11 & 0x1f));
-    short mask = static_cast<short>(a12);
-    state->world->addRigidBody(body, group, mask);
-    body->setDamping(a7, a8);
-    body->setRestitution(a9);
-    body->setFriction(a10);
-    if (a5 == 0) {
+    state->world->addRigidBody(
+        body, static_cast<short>(1u << (group & 0x1f)), static_cast<short>(mask));
+    body->setDamping(linear_damping, angular_damping);
+    body->setRestitution(restitution);
+    body->setFriction(friction);
+    if (mode == 0) {
         body->setCollisionFlags(body->getCollisionFlags() | btCollisionObject::CF_KINEMATIC_OBJECT);
     }
     body->setActivationState(DISABLE_DEACTIVATION);
-    mirror_from_body(wrapper);
-    state->bodies.push_back(wrapper);
-    a1[0] = static_cast<uint64_t>(wrapper->id);
-    a1[1] = reinterpret_cast<uint64_t>(wrapper);
-    return a1;
+
+    MmdBodyEntry entry;
+    entry.id = state->next_body_id++;
+    entry.body = body;
+    state->bodies.push_back(entry);
+    if (body_out != nullptr) *body_out = body;
+    return entry.id;
 }
 
-extern "C" uint64_t mmd_bt_constraint_setup(int64_t self, uint64_t arg, uint64_t n, uint64_t *ptr, uint64_t *src, uint64_t *dst, uint64_t *data, uint64_t *parg0, uint64_t *parg1, uint64_t *parg2, uint64_t *parg3, float *vec, float *mat)
+extern "C" uint32_t mmd_physics_create_constraint(void *engine_ptr, void *body_a_ptr, void *body_b_ptr,
+                                                    const float *position_a, const float *rotation_a,
+                                                    const float *position_b, const float *rotation_b,
+                                                    const float *move_upper, const float *move_lower,
+                                                    const float *rotation_upper, const float *rotation_lower,
+                                                    const float *spring_move, const float *spring_rotation)
 {
-    MmdPhysicsState *state = physics_state(reinterpret_cast<void *>(self));
-    MmdPhysicsBody *body_a = reinterpret_cast<MmdPhysicsBody *>(arg);
-    MmdPhysicsBody *body_b = reinterpret_cast<MmdPhysicsBody *>(n);
+    MmdPhysicsState *state = get_state(engine_ptr);
+    btRigidBody *body_a = static_cast<btRigidBody *>(body_a_ptr);
+    btRigidBody *body_b = static_cast<btRigidBody *>(body_b_ptr);
     if (state == nullptr || state->world == nullptr || body_a == nullptr || body_b == nullptr ||
-        body_a->body == nullptr || body_b->body == nullptr ||
-        ptr == nullptr || src == nullptr || dst == nullptr || data == nullptr ||
-        parg0 == nullptr || parg1 == nullptr || parg2 == nullptr || parg3 == nullptr ||
-        vec == nullptr || mat == nullptr) {
-        return 0xffffffffULL;
+        position_a == nullptr || rotation_a == nullptr || position_b == nullptr || rotation_b == nullptr ||
+        move_upper == nullptr || move_lower == nullptr || rotation_upper == nullptr ||
+        rotation_lower == nullptr || spring_move == nullptr || spring_rotation == nullptr) {
+        return 0xffffffffu;
     }
-    btTransform frame_a = transform_from_quat_origin(src, ptr);
-    btTransform frame_b = transform_from_quat_origin(data, dst);
-    btGeneric6DofSpringConstraint *constraint = new btGeneric6DofSpringConstraint(*body_a->body, *body_b->body, frame_a, frame_b, true);
-    const uint64_t *move_upper = parg0; /* joint+0x48: file upper limit, stored first by the loader */
-    const uint64_t *move_lower = parg1; /* joint+0x54: file lower limit */
-    const uint64_t *rot_upper = parg2;  /* joint+0x60 */
-    const uint64_t *rot_lower = parg3;  /* joint+0x6c */
-    float tmp[3];
-    std::memcpy(tmp, move_lower, sizeof(tmp));
-    constraint->setLinearLowerLimit(btVector3(tmp[0], tmp[1], tmp[2]));
-    std::memcpy(tmp, move_upper, sizeof(tmp));
-    constraint->setLinearUpperLimit(btVector3(tmp[0], tmp[1], tmp[2]));
+
+    btTransform frame_a = transform_from_quaternion_origin(rotation_a, position_a);
+    btTransform frame_b = transform_from_quaternion_origin(rotation_b, position_b);
+    btGeneric6DofSpringConstraint *constraint = new btGeneric6DofSpringConstraint(
+        *body_a, *body_b, frame_a, frame_b, true);
+    constraint->setLinearLowerLimit(btVector3(move_lower[0], move_lower[1], move_lower[2]));
+    constraint->setLinearUpperLimit(btVector3(move_upper[0], move_upper[1], move_upper[2]));
     for (int i = 0; i < 3; ++i) {
-        float lo = 0.0f;
-        float hi = 0.0f;
-        std::memcpy(&lo, reinterpret_cast<const uint8_t *>(rot_lower) + i * 4, sizeof(lo));
-        std::memcpy(&hi, reinterpret_cast<const uint8_t *>(rot_upper) + i * 4, sizeof(hi));
         btRotationalLimitMotor *motor = constraint->getRotationalLimitMotor(i);
-        motor->m_loLimit = wrap_angle(lo);
-        motor->m_hiLimit = wrap_angle(hi);
+        motor->m_loLimit = wrap_angle(rotation_lower[i]);
+        motor->m_hiLimit = wrap_angle(rotation_upper[i]);
     }
     state->world->addConstraint(constraint, false);
+
     bool has_spring = false;
     for (int i = 0; i < 3; ++i) {
-        if (vec[i] > 0.0f) {
+        if (spring_move[i] > 0.0f) {
             constraint->enableSpring(i, true);
-            constraint->setStiffness(i, vec[i]);
+            constraint->setStiffness(i, spring_move[i]);
             has_spring = true;
         }
-        if (mat[i] > 0.0f) {
+        if (spring_rotation[i] > 0.0f) {
             constraint->enableSpring(i + 3, true);
-            constraint->setStiffness(i + 3, mat[i]);
+            constraint->setStiffness(i + 3, spring_rotation[i]);
             has_spring = true;
         }
     }
-    if (has_spring) {
-        constraint->setEquilibriumPoint();
-    }
-    uint32_t id = state->next_constraint_id++;
-    constraint->setUserConstraintId(static_cast<int>(id));
-    MmdConstraintRecord record;
-    record.id = id;
-    record.constraint = constraint;
-    record.body_a = body_a->body;
-    record.body_b = body_b->body;
-    state->constraints.push_back(record);
-    return static_cast<uint64_t>(id);
+    if (has_spring) constraint->setEquilibriumPoint();
+
+    MmdConstraintEntry entry;
+    entry.id = state->next_constraint_id++;
+    entry.constraint = constraint;
+    constraint->setUserConstraintId(static_cast<int>(entry.id));
+    state->constraints.push_back(entry);
+    return entry.id;
 }
 
-extern "C" uint64_t mmd_bt_031(int64_t self, int arg)
+extern "C" void mmd_physics_remove_body(void *engine_ptr, uint32_t id)
 {
-    MmdPhysicsState *state = physics_state(reinterpret_cast<void *>(self));
-    if (state == nullptr || state->world == nullptr) return 0;
-    for (size_t i = 0; i < state->constraints.size(); ++i) {
-        if (state->constraints[i].id == static_cast<uint32_t>(arg)) {
-            btTypedConstraint *constraint = state->constraints[i].constraint;
-            if (constraint != nullptr) {
-                state->world->removeConstraint(constraint);
-                delete constraint;
-            }
-            state->constraints.erase(state->constraints.begin() + static_cast<std::ptrdiff_t>(i));
-            return 0;
-        }
-    }
-    return 0;
-}
-
-extern "C" uint64_t mmd_bt_032(int64_t self, int arg)
-{
-    MmdPhysicsState *state = physics_state(reinterpret_cast<void *>(self));
-    if (state == nullptr || state->world == nullptr) return 0;
+    MmdPhysicsState *state = get_state(engine_ptr);
+    if (state == nullptr || state->world == nullptr) return;
     for (size_t i = 0; i < state->bodies.size(); ++i) {
-        MmdPhysicsBody *wrapper = state->bodies[i];
-        if (wrapper->id == static_cast<uint32_t>(arg)) {
-            remove_constraints_for_body(state, wrapper->body);
-            destroy_body_record(state, state->bodies.begin() + static_cast<std::ptrdiff_t>(i));
-            return 0;
+        if (state->bodies[i].id == id) {
+            destroy_body(state, i);
+            return;
         }
     }
-    return 0;
 }
 
-static void transform_to_d3d_matrix(const btTransform &t, float out[16])
+extern "C" void mmd_physics_remove_constraint(void *engine_ptr, uint32_t id)
 {
-    const btMatrix3x3 basis = t.getBasis();
-    const btVector3 origin = t.getOrigin();
-    for (int row = 0; row < 3; ++row) {
-        for (int col = 0; col < 3; ++col) {
-            out[col * 4 + row] = basis[row][col];
+    MmdPhysicsState *state = get_state(engine_ptr);
+    if (state == nullptr || state->world == nullptr) return;
+    for (size_t i = 0; i < state->constraints.size(); ++i) {
+        if (state->constraints[i].id == id) {
+            destroy_constraint(state, i);
+            return;
         }
-        out[row * 4 + 3] = 0.0f;
     }
-    out[12] = origin.x();
-    out[13] = origin.y();
-    out[14] = origin.z();
-    out[15] = 1.0f;
+}
+
+static btRigidBody *body_from_handle(void *handle)
+{
+    return static_cast<btRigidBody *>(handle);
+}
+
+extern "C" void mmd_physics_body_set_motion_transform(void *body_ptr, const float *matrix)
+{
+    btRigidBody *body = body_from_handle(body_ptr);
+    if (body == nullptr || matrix == nullptr) return;
+    btTransform transform = transform_from_matrix(matrix);
+    btMotionState *motion = body->getMotionState();
+    if (motion != nullptr) motion->setWorldTransform(transform);
+    body->setWorldTransform(transform);
+}
+
+extern "C" void mmd_physics_body_get_matrix(const void *body_ptr, float *matrix)
+{
+    const btRigidBody *body = body_from_handle(const_cast<void *>(body_ptr));
+    if (body == nullptr || matrix == nullptr) return;
+    matrix_from_transform(body->getWorldTransform(), matrix);
+}
+
+extern "C" void mmd_physics_body_set_matrix(void *body_ptr, const float *matrix)
+{
+    btRigidBody *body = body_from_handle(body_ptr);
+    if (body == nullptr || matrix == nullptr) return;
+    body->setWorldTransform(transform_from_matrix(matrix));
+}
+
+extern "C" void mmd_physics_body_zero_velocity(void *body_ptr)
+{
+    btRigidBody *body = body_from_handle(body_ptr);
+    if (body == nullptr) return;
+    body->setLinearVelocity(btVector3(0.0f, 0.0f, 0.0f));
+    body->setAngularVelocity(btVector3(0.0f, 0.0f, 0.0f));
+}
+
+extern "C" void mmd_physics_body_reset_motion(void *body_ptr)
+{
+    btRigidBody *body = body_from_handle(body_ptr);
+    if (body == nullptr) return;
+    body->setLinearVelocity(btVector3(0.0f, 0.0f, 0.0f));
+    body->setAngularVelocity(btVector3(0.0f, 0.0f, 0.0f));
+    body->setInterpolationLinearVelocity(btVector3(0.0f, 0.0f, 0.0f));
+    body->setInterpolationAngularVelocity(btVector3(0.0f, 0.0f, 0.0f));
+}
+
+extern "C" void mmd_physics_body_set_kinematic(void *body_ptr, int kinematic)
+{
+    btRigidBody *body = body_from_handle(body_ptr);
+    if (body == nullptr) return;
+    int flags = body->getCollisionFlags();
+    if (kinematic) {
+        flags |= btCollisionObject::CF_KINEMATIC_OBJECT;
+    } else {
+        flags &= ~btCollisionObject::CF_KINEMATIC_OBJECT;
+    }
+    body->setCollisionFlags(flags);
 }
 
 static void debug_draw_pass(MmdPhysicsState *state, int64_t *engine_arg, bool dynamic_pass)
 {
     btCollisionObjectArray &objects = state->world->getCollisionObjectArray();
     if (dynamic_pass) {
-        mmd_bt_037(reinterpret_cast<int64_t>(engine_arg), 0xffu, 0, 0);
+        mmd_physics_debug_color(reinterpret_cast<int64_t>(engine_arg), 0xffu, 0, 0);
     } else {
-        mmd_bt_037(reinterpret_cast<int64_t>(engine_arg), 0x9bu, 0xffu, 0);
+        mmd_physics_debug_color(reinterpret_cast<int64_t>(engine_arg), 0x9bu, 0xffu, 0);
     }
     for (int i = 0; i < objects.size(); ++i) {
         btCollisionObject *object = objects[i];
@@ -555,31 +452,188 @@ static void debug_draw_pass(MmdPhysicsState *state, int64_t *engine_arg, bool dy
         btCollisionShape *shape = body->getCollisionShape();
         if (shape == nullptr) continue;
         float matrix[16];
-        transform_to_d3d_matrix(body->getWorldTransform(), matrix);
+        matrix_from_transform(body->getWorldTransform(), matrix);
         int shape_type = shape->getShapeType();
+        uint64_t matrix_address = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(matrix));
         if (shape_type == SPHERE_SHAPE_PROXYTYPE) {
             btSphereShape *sphere = static_cast<btSphereShape *>(shape);
-            mmd_bt_034(engine_arg, sphere->getRadius(), static_cast<uint64_t>(reinterpret_cast<uintptr_t>(matrix)));
+            mmd_physics_debug_sphere(engine_arg, sphere->getRadius(), matrix_address);
         } else if (shape_type == BOX_SHAPE_PROXYTYPE) {
             btBoxShape *box = static_cast<btBoxShape *>(shape);
             btVector3 half = box->getHalfExtentsWithMargin();
-            mmd_bt_035(engine_arg, half.x(), half.y(), half.z(), static_cast<uint64_t>(reinterpret_cast<uintptr_t>(matrix)));
+            mmd_physics_debug_box(engine_arg, half.x(), half.y(), half.z(), matrix_address);
         } else if (shape_type == CAPSULE_SHAPE_PROXYTYPE) {
             btCapsuleShape *capsule = static_cast<btCapsuleShape *>(shape);
             float radius = capsule->getRadius();
             uint32_t radius_bits = 0;
             std::memcpy(&radius_bits, &radius, sizeof(radius_bits));
-            mmd_bt_036(engine_arg, radius_bits, capsule->getHalfHeight(), static_cast<uint64_t>(reinterpret_cast<uintptr_t>(matrix)));
+            mmd_physics_debug_capsule(engine_arg, radius_bits, capsule->getHalfHeight(), matrix_address);
         }
     }
 }
 
-extern "C" uint64_t mmd_bt_033(int64_t *self, uint64_t arg)
+static void transform_point(const float *matrix, const float *point, float *out)
+{
+    out[0] = point[0] * matrix[0] + point[1] * matrix[4] + point[2] * matrix[8] + matrix[12];
+    out[1] = point[0] * matrix[1] + point[1] * matrix[5] + point[2] * matrix[9] + matrix[13];
+    out[2] = point[0] * matrix[2] + point[1] * matrix[6] + point[2] * matrix[10] + matrix[14];
+}
+
+extern "C" uint32_t mmd_physics_setup_body(void *engine, void *model, void *body_addr, int localize_position)
+{
+    MmdRigidBodyDesc *body = static_cast<MmdRigidBodyDesc *>(body_addr);
+    MmdBonePhysics *bones = mmd_model_bones(model);
+    float bone_position[3];
+    if (body->bone_index < 0) {
+        std::memcpy(bone_position, bones[0].position, sizeof(bone_position));
+    } else {
+        std::memcpy(bone_position, bones[body->bone_index].position, sizeof(bone_position));
+    }
+    if (body->mode == 2) body->mode_flag1 = 1;
+    if (body->mode == 0) body->mode_flag2 = 1;
+    if (localize_position) {
+        body->position[0] -= bone_position[0];
+        body->position[1] -= bone_position[1];
+        body->position[2] -= bone_position[2];
+    }
+
+    float rotation[16];
+    float temp[16];
+    mmd_D3DXMatrixRotationZ(rotation, body->rotation[2]);
+    mmd_D3DXMatrixRotationX(temp, body->rotation[0]);
+    mmd_D3DXMatrixMultiply(rotation, rotation, temp);
+    mmd_D3DXMatrixRotationY(temp, body->rotation[1]);
+    mmd_D3DXMatrixMultiply(rotation, rotation, temp);
+    mmd_D3DXMatrixTranslation(temp, body->position[0], body->position[1], body->position[2]);
+    mmd_D3DXMatrixMultiply(rotation, rotation, temp);
+    mmd_D3DXMatrixTranslation(temp, bone_position[0], bone_position[1], bone_position[2]);
+    mmd_D3DXMatrixMultiply(rotation, rotation, temp);
+    uint32_t id = mmd_physics_create_body(engine, body->shape_type, body->size, rotation, body->mode,
+            body->mass, body->linear_damping, body->angular_damping, body->restitution, body->friction,
+            body->group, body->mask, &body->body);
+    body->id = id;
+    if (body->bone_index >= 0 && body->mode > 0) {
+        bones[body->bone_index].physics_enabled = 1;
+    }
+
+    float inverse[16];
+    mmd_D3DXMatrixTranslation(inverse, -bone_position[0], -bone_position[1], -bone_position[2]);
+    mmd_D3DXMatrixTranslation(temp, -body->position[0], -body->position[1], -body->position[2]);
+    mmd_D3DXMatrixMultiply(inverse, inverse, temp);
+    mmd_D3DXMatrixRotationY(temp, -body->rotation[1]);
+    mmd_D3DXMatrixMultiply(inverse, inverse, temp);
+    mmd_D3DXMatrixRotationX(temp, -body->rotation[0]);
+    mmd_D3DXMatrixMultiply(inverse, inverse, temp);
+    mmd_D3DXMatrixRotationZ(temp, -body->rotation[2]);
+    mmd_D3DXMatrixMultiply(inverse, inverse, temp);
+    std::memcpy(body->matrix, inverse, sizeof(inverse));
+    return id;
+}
+
+
+extern "C" uint32_t mmd_physics_setup_project_body(void *engine, void *model, void *body_addr)
+{
+    MmdRigidBodyDesc *body = static_cast<MmdRigidBodyDesc *>(body_addr);
+    MmdBonePhysics *bones = mmd_model_bones(model);
+    MmdBonePhysics *bone = body->bone_index < 0 ? &bones[0] : &bones[body->bone_index];
+    float rotation[16];
+    float temp[16];
+    mmd_D3DXMatrixRotationZ(rotation, body->rotation[2]);
+    mmd_D3DXMatrixRotationX(temp, body->rotation[0]);
+    mmd_D3DXMatrixMultiply(rotation, rotation, temp);
+    mmd_D3DXMatrixRotationY(temp, body->rotation[1]);
+    mmd_D3DXMatrixMultiply(rotation, rotation, temp);
+    mmd_D3DXMatrixTranslation(temp, body->position[0], body->position[1], body->position[2]);
+    mmd_D3DXMatrixMultiply(rotation, rotation, temp);
+    mmd_D3DXMatrixTranslation(temp, bone->position[0], bone->position[1], bone->position[2]);
+    mmd_D3DXMatrixMultiply(rotation, rotation, temp);
+    mmd_D3DXMatrixMultiply(rotation, rotation, bone->matrix);
+    uint32_t id = mmd_physics_create_body(engine, body->shape_type, body->size, rotation, body->mode,
+            body->mass, body->linear_damping, body->angular_damping, body->restitution, body->friction,
+            body->group, body->mask, &body->body);
+    body->id = id;
+    if (body->bone_index >= 0 && body->mode > 0) {
+        bones[body->bone_index].physics_enabled = 1;
+    }
+    float inverse[16];
+    mmd_D3DXMatrixTranslation(inverse, -bone->position[0], -bone->position[1], -bone->position[2]);
+    mmd_D3DXMatrixTranslation(temp, -body->position[0], -body->position[1], -body->position[2]);
+    mmd_D3DXMatrixMultiply(inverse, inverse, temp);
+    mmd_D3DXMatrixRotationY(temp, -body->rotation[1]);
+    mmd_D3DXMatrixMultiply(inverse, inverse, temp);
+    mmd_D3DXMatrixRotationX(temp, -body->rotation[0]);
+    mmd_D3DXMatrixMultiply(inverse, inverse, temp);
+    mmd_D3DXMatrixRotationZ(temp, -body->rotation[2]);
+    mmd_D3DXMatrixMultiply(inverse, inverse, temp);
+    std::memcpy(body->matrix, inverse, sizeof(inverse));
+    return id;
+}
+
+extern "C" uint32_t mmd_physics_setup_constraint(void *engine, void *model, void *joint_addr)
+{
+    MmdJointDesc *joint = static_cast<MmdJointDesc *>(joint_addr);
+    MmdRigidBodyDesc *bodies = mmd_model_rigid_bodies(model);
+    MmdRigidBodyDesc *body_a = &bodies[joint->body_a];
+    MmdRigidBodyDesc *body_b = &bodies[joint->body_b];
+    float position_a[3];
+    float position_b[3];
+    transform_point(body_a->matrix, joint->position, position_a);
+    transform_point(body_b->matrix, joint->position, position_b);
+    float length_a = std::sqrt(position_a[1] * position_a[1] + position_a[0] * position_a[0] + position_a[2] * position_a[2]);
+    float length_b = std::sqrt(position_b[1] * position_b[1] + position_b[0] * position_b[0] + position_b[2] * position_b[2]);
+    joint->threshold = length_a + length_b;
+    float limit_x = std::fabs(joint->move_upper[0]);
+    if (limit_x < std::fabs(joint->move_lower[0])) limit_x = joint->move_lower[0];
+    float limit_y = std::fabs(joint->move_upper[1]);
+    if (limit_y < std::fabs(joint->move_lower[1])) limit_y = joint->move_lower[1];
+    float limit_z = std::fabs(joint->move_upper[2]);
+    if (limit_z < std::fabs(joint->move_lower[2])) limit_z = joint->move_lower[2];
+    joint->threshold += std::sqrt(limit_y * limit_y + limit_x * limit_x + limit_z * limit_z);
+
+    float joint_rotation[16];
+    float temp[16];
+    mmd_D3DXMatrixRotationZ(joint_rotation, joint->rotation[2]);
+    mmd_D3DXMatrixRotationX(temp, joint->rotation[0]);
+    mmd_D3DXMatrixMultiply(joint_rotation, joint_rotation, temp);
+    mmd_D3DXMatrixRotationY(temp, joint->rotation[1]);
+    mmd_D3DXMatrixMultiply(joint_rotation, joint_rotation, temp);
+
+    float rotation_a[16];
+    float rotation_b[16];
+    std::memcpy(rotation_a, joint_rotation, sizeof(rotation_a));
+    mmd_D3DXMatrixRotationY(temp, -body_a->rotation[1]);
+    mmd_D3DXMatrixMultiply(rotation_a, rotation_a, temp);
+    mmd_D3DXMatrixRotationX(temp, -body_a->rotation[0]);
+    mmd_D3DXMatrixMultiply(rotation_a, rotation_a, temp);
+    mmd_D3DXMatrixRotationZ(temp, -body_a->rotation[2]);
+    mmd_D3DXMatrixMultiply(rotation_a, rotation_a, temp);
+    float quaternion_a[4];
+    mmd_D3DXQuaternionRotationMatrix(quaternion_a, rotation_a);
+
+    std::memcpy(rotation_b, joint_rotation, sizeof(rotation_b));
+    mmd_D3DXMatrixRotationY(temp, -body_b->rotation[1]);
+    mmd_D3DXMatrixMultiply(rotation_b, rotation_b, temp);
+    mmd_D3DXMatrixRotationX(temp, -body_b->rotation[0]);
+    mmd_D3DXMatrixMultiply(rotation_b, rotation_b, temp);
+    mmd_D3DXMatrixRotationZ(temp, -body_b->rotation[2]);
+    mmd_D3DXMatrixMultiply(rotation_b, rotation_b, temp);
+    float quaternion_b[4];
+    mmd_D3DXQuaternionRotationMatrix(quaternion_b, rotation_b);
+
+    uint32_t id = mmd_physics_create_constraint(engine, body_a->body, body_b->body,
+            position_a, quaternion_a, position_b, quaternion_b,
+            joint->move_upper, joint->move_lower, joint->rotation_upper, joint->rotation_lower,
+            joint->spring_move, joint->spring_rotation);
+    joint->id = id;
+    return id;
+}
+
+extern "C" void mmd_physics_draw_debug(void *engine_ptr, uint64_t arg)
 {
     (void)arg;
-    MmdPhysicsState *state = physics_state(reinterpret_cast<void *>(self));
-    if (state == nullptr || state->world == nullptr) return 0;
-    debug_draw_pass(state, self, true);
-    debug_draw_pass(state, self, false);
-    return 0;
+    MmdPhysicsState *state = get_state(engine_ptr);
+    if (state == nullptr || state->world == nullptr) return;
+    int64_t *engine_arg = reinterpret_cast<int64_t *>(state->engine);
+    debug_draw_pass(state, engine_arg, true);
+    debug_draw_pass(state, engine_arg, false);
 }

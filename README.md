@@ -29,7 +29,7 @@ mmd_project/
 │       └── d3d9_compat/      # D3D9/D3DX9 最小 ABI ヘッダ (自前定義・Unlicense OR MIT-0)
 ├── src/
 │   ├── main.c                # エントリポイント
-│   ├── app/                  # MMD コアアプリケーション (377 モジュール・9 サブシステム)
+│   ├── app/                  # MMD コアアプリケーション (376 モジュール・9 サブシステム)
 │   └── platform/             # プラットフォーム層 (graphics / gui / audio / video / sys)
 ├── subprojects/
 │   └── bullet/               # Bullet Physics 2.75 (zlib、Meson サブプロジェクトとして同梱)
@@ -80,4 +80,4 @@ meson compile -C build --clean && meson compile -C build
 
 [Unlicense OR MIT-0](LICENSE)
 
-同梱する Bullet Physics 2.75 は zlib ライセンスです（[subprojects/bullet/LICENSE](subprojects/bullet/LICENSE)）。
+依存コンポーネントのライセンスは [NOTICE](NOTICE) を参照してください。
