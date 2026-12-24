@@ -34,7 +34,7 @@ mmd_project/
 │       └── d3d9_compat/      # D3D9/D3DX9 最小 ABI ヘッダ (自前定義・Unlicense OR MIT-0)
 ├── src/
 │   ├── main.c                # エントリポイント
-│   ├── app/                  # MMD コアアプリケーション (341 モジュール・9 サブシステム)
+│   ├── app/                  # MMD コアアプリケーション (376 モジュール・9 サブシステム)
 │   └── platform/             # プラットフォーム層 (graphics / gui / audio / video / sys)
 ├── subprojects/
 │   └── bullet/               # Bullet Physics 2.75 (zlib、Meson サブプロジェクトとして同梱)
@@ -59,7 +59,7 @@ mmd_project/
   - `-Dwin64_sysroot=<path>` で sysroot を明示指定できます。
 - `Data/`, `UserFile/` — 公式 MikuMikuDance v9.32 x64 配布物のランタイムデータ（Git 追跡外）。
 - Bullet Physics 2.75（zlib）— `subprojects/bullet/` に上流ソースを同梱し、Meson のサブプロジェクト依存として静的リンクします。取得元とローカル修正は [subprojects/bullet/README.md](subprojects/bullet/README.md) を参照してください。
-- FFmpeg / vkd3d / DXVK / Pango / Cairo / GLib / NVAPI は使用しません。
+- FFmpeg / vkd3d / DXVK / Pango / Cairo / GLib は使用しません。
 
 ## ビルド方法 (Meson + Ninja)
 
