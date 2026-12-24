@@ -234,7 +234,8 @@ def extract_package(pkg_path, dest_root):
 def ensure_sdl3(sysroot, root):
     marker = root / 'sdl3-noconv.stamp'
     dll = sysroot / 'bin' / 'SDL3.dll'
-    if marker.exists() and dll.exists():
+    marker_value = SDL3_VERSION + ' clang'
+    if marker.exists() and dll.exists() and marker.read_text().strip() == marker_value:
         return
     cache = root / 'sdl3-cache'
     src_root = root / 'sdl3-src'
@@ -263,9 +264,20 @@ def ensure_sdl3(sysroot, root):
     if build_root.exists():
         shutil.rmtree(build_root)
     cmake = shutil.which('cmake') or 'cmake'
+    llvm_ar = shutil.which('llvm-ar') or 'llvm-ar'
+    llvm_ranlib = shutil.which('llvm-ranlib') or 'llvm-ranlib'
+    llvm_windres = shutil.which('llvm-windres') or 'llvm-windres'
     cfg = [
         cmake, '-S', str(src_root), '-B', str(build_root),
         '-DCMAKE_BUILD_TYPE=Release',
+        '-DCMAKE_C_COMPILER=clang',
+        '-DCMAKE_CXX_COMPILER=clang++',
+        f'-DCMAKE_AR={llvm_ar}',
+        f'-DCMAKE_RANLIB={llvm_ranlib}',
+        f'-DCMAKE_RC_COMPILER={llvm_windres}',
+        '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld',
+        '-DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld',
+        '-DCMAKE_MODULE_LINKER_FLAGS=-fuse-ld=lld',
         '-DSDL_SHARED=ON', '-DSDL_STATIC=OFF',
         '-DSDL_TESTS=OFF', '-DSDL_TEST_LIBRARY=OFF',
         '-DSDL_SYSTEM_ICONV=OFF', '-DSDL_LIBICONV=OFF',
@@ -273,8 +285,8 @@ def ensure_sdl3(sysroot, root):
     if sys.platform.startswith('linux'):
         cfg += [
             '-DCMAKE_SYSTEM_NAME=Windows',
-            '-DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc',
-            '-DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++',
+            '-DCMAKE_C_COMPILER_TARGET=x86_64-w64-windows-gnu',
+            '-DCMAKE_CXX_COMPILER_TARGET=x86_64-w64-windows-gnu',
         ]
     sp.run(cfg, check=True)
     sp.run([cmake, '--build', str(build_root), '--target', 'SDL3-shared', '-j', '4'], check=True)
@@ -283,7 +295,7 @@ def ensure_sdl3(sysroot, root):
         raise RuntimeError(f'SDL3.dll not found at {built}')
     dll.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(built, dll)
-    marker.write_text(SDL3_VERSION + '\n')
+    marker.write_text(marker_value + '\n')
     print(f'[win64-sysroot] installed custom SDL3.dll (no iconv) at {dll}', flush=True)
 
 

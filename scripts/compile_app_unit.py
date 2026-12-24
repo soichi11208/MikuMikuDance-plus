@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile one refactored MMD app module (src/app/**/*.c) with zig cc and objcopy."""
+"""Compile one refactored MMD app module (src/app/**/*.c) with Clang and objcopy."""
 import argparse
 import subprocess as sp
 import sys
@@ -24,7 +24,7 @@ LINUX_RENAMES = {
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--target', choices=('linux', 'windows'), required=True)
-    ap.add_argument('--zig', default='zig')
+    ap.add_argument('--cc', default='clang')
     ap.add_argument('--objcopy', nargs='+', default=None)
     ap.add_argument('--cflags-file', required=True)
     ap.add_argument('--core-inc', required=True)
@@ -51,10 +51,10 @@ def main():
             if tok == '-fshort-wchar':
                 continue
             win_cflags.append(tok)
-        cflags = ['-target', 'x86_64-windows-gnu', '-Wno-inconsistent-dllimport',
+        cflags = ['--target=x86_64-w64-windows-gnu', '-Wno-inconsistent-dllimport',
                   '-I', args.core_inc, *win_cflags]
 
-    cmd = [args.zig, 'cc', *cflags, '-MD', '-MF', args.depfile, '-MT', args.out,
+    cmd = [args.cc, *cflags, '-MD', '-MF', args.depfile, '-MT', args.out,
            '-c', args.src, '-o', args.out]
     sp.run(cmd, check=True)
 

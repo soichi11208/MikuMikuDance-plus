@@ -56,8 +56,8 @@ def main():
     ap.add_argument('--pe-dir', default=str(ROOT / 'data/pe_sections'))
     ap.add_argument('--thunks-json', default=str(ROOT / 'data/original_thunks.json'))
     ap.add_argument('--out-dir', default=str(ROOT / 'build'))
-    ap.add_argument('--cc', default='gcc')
-    ap.add_argument('--readelf', default='readelf')
+    ap.add_argument('--cc', default='clang')
+    ap.add_argument('--readelf', default='llvm-readelf')
     args = ap.parse_args()
     cc_cmd = shlex.split(args.cc)
 
@@ -182,9 +182,9 @@ def main():
         f'  .img 0x{IMG_VA:x} : SUBALIGN(1) {{',
     ]
     for va, keep, _ in placed:
-        lines.append(f'    . = 0x{va - IMG_VA:x};')
+        lines.append(f'    . = 0x{va:x};')
         lines.append(f'    {keep}')
-    lines.append(f'    . = 0x{img_end - IMG_VA:x};')
+    lines.append(f'    . = 0x{img_end:x};')
     lines.append('  }')
     lines.append('}')
     lines.append('INSERT AFTER .bss;')

@@ -34,7 +34,10 @@ def main():
     build = root / "build"
     install = root / "install"
     fltk_config = install / "bin" / "fltk-config"
-    if fltk_config.exists() and (install / "lib" / "libfltk.a").exists():
+    toolchain_marker = install / ".toolchain"
+    if (fltk_config.exists() and (install / "lib" / "libfltk.a").exists()
+            and toolchain_marker.exists()
+            and toolchain_marker.read_text().strip() == "clang"):
         print(f"FLTK already built at {install}")
         return
 
@@ -64,9 +67,18 @@ def main():
     if build.exists():
         shutil.rmtree(build)
     cmake = shutil.which("cmake") or "cmake"
+    llvm_ar = shutil.which("llvm-ar") or "llvm-ar"
+    llvm_ranlib = shutil.which("llvm-ranlib") or "llvm-ranlib"
     cfg = [
         cmake, "-S", str(src), "-B", str(build),
         "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=clang",
+        "-DCMAKE_CXX_COMPILER=clang++",
+        f"-DCMAKE_AR={llvm_ar}",
+        f"-DCMAKE_RANLIB={llvm_ranlib}",
+        "-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld",
+        "-DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-fuse-ld=lld",
         f"-DCMAKE_INSTALL_PREFIX={install}",
         "-DFLTK_BACKEND_X11=ON",
         "-DFLTK_BACKEND_WAYLAND=OFF",
@@ -85,6 +97,7 @@ def main():
     sp.run([cmake, "--install", str(build)], check=True)
     if not fltk_config.exists():
         raise RuntimeError(f"fltk-config not found at {fltk_config}")
+    toolchain_marker.write_text("clang\n")
     print(f"FLTK installed at {install}")
 
 

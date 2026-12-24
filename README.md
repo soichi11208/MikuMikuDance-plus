@@ -9,7 +9,8 @@ mmd_project/
 ├── meson.build               # Meson ビルド定義 (Linux ネイティブ / Windows x64 クロスビルド)
 ├── meson.options             # ビルドオプション (win64_sysroot)
 ├── cross/
-│   └── win64-zig.ini         # Windows x64 クロスビルド用 Meson クロスファイル (zig cc)
+│   ├── linux-clang.ini       # Linux ネイティブビルド用 Meson ネイティブファイル (Clang/LLVM)
+│   └── win64-clang.ini       # Windows x64 クロスビルド用 Meson クロスファイル (Clang/LLVM)
 ├── scripts/
 │   ├── compile_app_unit.py   # コアアプリ単体コンパイル + シンボル/セクション変換
 │   ├── coff_tools.py         # Windows 用 COFF シンボル変換 & PE インポート解析
@@ -46,7 +47,7 @@ mmd_project/
 ## 外部依存
 
 - Linux: `vulkan`, `assimp`, `libpng`, `libjpeg`, `sdl2` を pkg-config で解決します。
-  - FLTK 1.4 は Pango / Cairo / GLib / Wayland を無効化した X11 + Xft 構成を `scripts/setup_fltk_linux.py` が自動ビルドし、`third_party/fltk-linux/install` を使用します（初回のみ。`cmake`, `gcc`/`g++`, X11/Xft/fontconfig 開発パッケージが必要）。
+  - FLTK 1.4 は Pango / Cairo / GLib / Wayland を無効化した X11 + Xft 構成を `scripts/setup_fltk_linux.py` が自動ビルドし、`third_party/fltk-linux/install` を使用します（初回のみ。`cmake`, `clang`/`clang++`, `llvm-ar`, `lld`, X11/Xft/fontconfig 開発パッケージが必要）。
 - Windows x64: [MSYS2 UCRT64](https://www.msys2.org/) sysroot（FLTK 1.4, SDL2, Vulkan, Assimp, libpng, libjpeg-turbo）を使用します。
   - Linux ホストでは `third_party/win64/sysroot/ucrt64` が無い場合、`meson setup` 時に [scripts/setup_win64_sysroot.py](scripts/setup_win64_sysroot.py) が MSYS2 リポジトリから必要パッケージを自動ダウンロード・展開します（キャッシュ: `third_party/win64/pkg_cache/`）。
   - `scripts/setup_win64_sysroot.py` は iconv を無効化した SDL3 を自前ビルドして sysroot に配置します（`sdl3` / `libiconv` / `gettext-runtime` パッケージは取得しません）。
@@ -58,18 +59,18 @@ mmd_project/
 
 ## ビルド方法 (Meson + Ninja)
 
-Linux ビルドには `meson`, `ninja`, `zig`, `python3`, `glslc`, `cmake`, `gcc`/`g++` が必要です。
-Windows x64 ビルドも同じツールを使用します（COFF シンボル変換と PE インポート解析は純 Python 実装です）。
-Windows x64 向けの iconv なし SDL3 クロスビルドには `x86_64-w64-mingw32-gcc` / `x86_64-w64-mingw32-g++` を使用します。
+Linux ビルドには `meson`, `ninja`, `clang`/`clang++`, `lld`, `llvm-ar`, `llvm-objcopy`, `llvm-readelf`, `python3`, `glslc`, `cmake` が必要です。
+Windows x64 ビルドでは Clang を `x86_64-w64-windows-gnu` ターゲットで使用し、`lld`, `llvm-ar`, `llvm-windres` と MinGW-w64 のヘッダ・ランタイムを必要とします（COFF シンボル変換と PE インポート解析は純 Python 実装です）。
+Windows x64 向けの iconv なし SDL3 クロスビルドも Clang で行います。
 Windows ホストで自動ダウンロードを使う場合、Python 3.14+ または `zstandard` モジュール / `zstd` コマンド / zstd 対応 `tar` が必要です。
 
 ```bash
 # Linux
-meson setup build
+meson setup build --native-file cross/linux-clang.ini
 meson compile -C build
 
 # Windows x64 (Linux ホストからのクロスビルド / Windows ホストのネイティブビルド共通)
-meson setup build-win64 --cross-file cross/win64-zig.ini
+meson setup build-win64 --cross-file cross/win64-clang.ini
 meson compile -C build-win64
 
 # クリーンビルド

@@ -54,8 +54,9 @@ provided by the graphics driver vendor and are not part of this project.
 
 Build-time tools (not included in the distributed binaries):
 Meson (Apache-2.0), Ninja (Apache-2.0), CMake (BSD-3-Clause),
-Zig (MIT), Python (PSF-2.0), glslc/shaderc (Apache-2.0),
-GCC / MinGW-w64 (GPL v3.0 or later with runtime exceptions),
+LLVM/Clang, lld and LLVM binary tools (Apache-2.0 WITH LLVM-exception),
+Python (PSF-2.0), glslc/shaderc (Apache-2.0),
+MinGW-w64 headers/runtime libraries (GPL v3.0 or later with runtime exceptions),
 and MSYS2 UCRT64 packages (their respective licenses).
 
 ======================================================================

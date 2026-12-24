@@ -24,7 +24,7 @@ foreach row : app_modules_raw
     unit_cmd = [
       python3, app_compile_script,
       '--target', 'windows',
-      '--zig', zig_prog,
+      '--cc', clang_prog,
       '--cflags-file', app_cflags_file,
       '--core-inc', core_inc_dir,
       '--va', va,
@@ -38,7 +38,7 @@ foreach row : app_modules_raw
     unit_cmd = [
       python3, app_compile_script,
       '--target', 'linux',
-      '--zig', zig_prog,
+      '--cc', clang_prog,
       '--objcopy', objcopy_prog,
       '--cflags-file', app_cflags_file,
       '--core-inc', core_inc_dir,

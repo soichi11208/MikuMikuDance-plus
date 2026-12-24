@@ -28,7 +28,7 @@ Only the library sources required by MMD are vendored:
 - `src/LinearMath/btAlignedAllocator.cpp`: pointer-alignment arithmetic now
   uses `size_t` instead of `unsigned long`, because `unsigned long` is
   32-bit on Windows x64 (LLP64) and caused pointer-to-integer truncation
-  errors with the MinGW/zig toolchain.
+  errors with the Clang/LLVM MinGW toolchain.
 - `meson.build`: generated source list and static library target
   `bullet275` exposing `bullet_dep`.
 

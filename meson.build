@@ -11,9 +11,16 @@ project(
   ],
 )
 
+cc = meson.get_compiler('c')
+cpp = meson.get_compiler('cpp')
+if cc.get_id() != 'clang' or cpp.get_id() != 'clang'
+  error('LLVM/Clang is required as the C/C++ compiler')
+endif
+
 fs = import('fs')
 python3 = find_program('python3', 'python')
-zig_prog = find_program('zig')
+clang_prog = find_program('clang')
+llvm_ar_prog = find_program('llvm-ar', 'ar')
 glslc_prog = find_program('glslc')
 
 is_windows = host_machine.system() == 'windows'
@@ -71,8 +78,8 @@ if not is_windows
   # ==========================================================================
   # Linux native build (Native Vulkan + FLTK 1.4)
   # ==========================================================================
-  objcopy_prog = find_program('objcopy')
-  readelf_prog = find_program('readelf')
+  objcopy_prog = find_program('llvm-objcopy', 'objcopy')
+  readelf_prog = find_program('llvm-readelf', 'readelf')
 
   fltk_prefix = src_root / 'third_party/fltk-linux/install'
   fltk_config_path = fltk_prefix / 'bin/fltk-config'
@@ -287,7 +294,7 @@ else
   # ==========================================================================
   # Windows x64 build (Native Vulkan + FLTK 1.4)
   # ==========================================================================
-  win_ar_cmd = [zig_prog, 'ar']
+  win_ar_cmd = [llvm_ar_prog]
 
   sysroot_opt = get_option('win64_sysroot')
   if sysroot_opt.startswith('/') or (build_machine.system() == 'windows' and sysroot_opt.contains(':'))
@@ -404,7 +411,7 @@ else
   # 2. Compile all 376 refactored app modules with app_redef.txt
   subdir('src/app')
 
-  # 3. Pack app objects into an archive (avoids RLIMIT_NOFILE=1024 in zig lld)
+  # 3. Pack app objects into an archive (avoids RLIMIT_NOFILE=1024 in lld)
   win_app_lib = custom_target(
     'win_app_lib',
     input: app_objs,
@@ -478,6 +485,7 @@ else
       '-Wl,--whole-archive',
       win_shim_redef[0].full_path(),
       '-Wl,--no-whole-archive',
+      '-pthread',
     ] + win_sysroot_dll_libs + [
       '-luser32', '-lgdi32', '-lcomdlg32', '-lcomctl32', '-lole32', '-luuid',
       '-lwinmm', '-lshell32', '-ladvapi32', '-lws2_32', '-lwinspool', '-limm32',
