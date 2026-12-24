@@ -1,6 +1,6 @@
 # MikuMikuDance Plus
 
-MikuMikuDance (MMD) を Linux / Windows 両対応にしたプロジェクトです。描画は Native Vulkan、GUI は FLTK 1.4、音声は SDL2 を使用します。
+MikuMikuDance (MMD) についてネイティブvulkanとFLTKに移植し、複数OSにネイティブ対応させたプロジェクト
 
 ## ディレクトリ構成
 
