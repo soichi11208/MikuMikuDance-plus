@@ -3084,18 +3084,6 @@
 #ifndef DAT_1401437ec
 #define DAT_1401437ec (*(volatile u64*)0x101437ecULL)
 #endif
-#ifndef DAT_140143cf0
-#define DAT_140143cf0 (*(volatile u64*)0x10143cf0ULL)
-#endif
-#ifndef DAT_140143cf8
-#define DAT_140143cf8 (*(volatile u64*)0x10143cf8ULL)
-#endif
-#ifndef DAT_140143d00
-#define DAT_140143d00 (*(volatile u64*)0x10143d00ULL)
-#endif
-#ifndef DAT_140143d08
-#define DAT_140143d08 (*(volatile u64*)0x10143d08ULL)
-#endif
 #ifndef DAT_140143d20
 #define DAT_140143d20 (*(volatile u64*)0x10143d20ULL)
 #endif

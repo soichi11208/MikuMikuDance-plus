@@ -23,8 +23,5 @@ uint64_t mmd_engine_context_shutdown(int64_t self_addr)
         }
         mmd_com_safe_release(&resource->com);
     }
-    if (ctx->nvapi_available != 0) {
-        mmd_nvapi_destroy_context(ctx->nvapi_context);
-    }
     return 0;
 }

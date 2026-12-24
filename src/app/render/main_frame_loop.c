@@ -1391,16 +1391,6 @@ L11:
     }
     (**(mmd_call_i_pipiifi **)(*p0 + 0x158))(p0, 0, NULL, cnt, j, 1.0, 0);
   }
-  if ((*(char *)(*(uint64_t *)((int64_t)app + 0xa16e0) + 0x3aa7a) != '\0') &&
-     ((*(byte *)((int64_t)app + 0xa1228) & *(char *)((int64_t)app + 0xa1229) == '\0') != 0
-     )) {
-    cnt = mmd_model_002(*(uint64_t *)((int64_t)app + 0xa16e0));
-    *(char *)((int64_t)app + 0xa1229) = (char)cnt;
-  }
-  if (*(char *)((int64_t)app + 0xa1229) != '\0') {
-    mmd_nvapi_set_frame_interval(*(uint64_t *)(*(int64_t *)((int64_t)app + 0xa16e0) + 0x3a9a8), (uint32_t)fp_cur
-                 );
-  }
   s_buf[0] = 0;
   if ((*(byte *)((int64_t)app + 0xa132c) & *(char *)((int64_t)app + 0x9fc98) == '\0') != 0
      ) {
@@ -1763,8 +1753,6 @@ L14:
         }
         mmd_render_023((uint64_t)app);
       }
-      mmd_nvapi_set_enabled(*(uint64_t *)(*(int64_t *)((int64_t)app + 0xa16e0) + 0x3a9a8),
-                    (uint32_t)CONCAT71((int7)((uint64_t)off >> 8), 1));
     }
     if ((*(byte *)((int64_t)app + 0xa1e0d) & *(int *)((int64_t)app + 0xa1e10) == 2) == 0)
     {
@@ -1837,9 +1825,6 @@ L14:
         (**(mmd_com_release_fn *)(*s_ptr1 + 0x10))((void *)s_ptr1);
         s_ptr1 = NULL;
       }
-    }
-    if (*(char *)((int64_t)app + 0xa1e0d) != '\0') {
-      mmd_nvapi_set_enabled(*(uint64_t *)(*(int64_t *)((int64_t)app + 0xa16e0) + 0x3a9a8), 0);
     }
     if (cnt != 0) {
 L15:

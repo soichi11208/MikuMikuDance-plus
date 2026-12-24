@@ -115,7 +115,7 @@ if not is_windows
   ]
   inc_stb = include_directories('third_party/stb')
 
-  # 1. Core refactored application modules (376 units in src/app/)
+  # 1. Core refactored application modules (341 units in src/app/)
   subdir('src/app')
 
   # 2. Prebuilt CRT/math thunks
@@ -408,7 +408,7 @@ else
     ],
   )
 
-  # 2. Compile all 376 refactored app modules with app_redef.txt
+  # 2. Compile all 341 refactored app modules with app_redef.txt
   subdir('src/app')
 
   # 3. Pack app objects into an archive (avoids RLIMIT_NOFILE=1024 in lld)

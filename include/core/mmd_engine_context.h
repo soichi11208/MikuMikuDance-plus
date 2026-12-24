@@ -18,7 +18,7 @@ typedef struct MmdEngineContext {
     void *locale1;
     void *locale2;
     void *locale3;
-    uint64_t nvapi_context;
+    uint64_t reserved7;
     uint32_t max_anisotropy;
     uint32_t reserved1;
     void *direct3d;
@@ -60,7 +60,7 @@ typedef struct MmdEngineContext {
     void *effect;
     uint8_t depth24_stencil_supported;
     uint8_t effect_variant;
-    uint8_t nvapi_available;
+    uint8_t reserved8;
     uint8_t reserved5;
     uint32_t max_texture_width;
     uint32_t max_texture_height;

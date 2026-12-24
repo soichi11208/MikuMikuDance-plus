@@ -183,9 +183,5 @@ uint8_t mmd_engine_device_create(void *engine_addr, HWND window, uint8_t fallbac
          render_target_result != 0)) {
         ctx->multisample_enabled = 1;
     }
-    if (ctx->nvapi_available != 0 &&
-        mmd_nvapi_create_context((uint64_t)(uintptr_t)device, (uint64_t)(uintptr_t)&ctx->nvapi_context) != 0) {
-        ctx->nvapi_available = 0;
-    }
     return 1;
 }

@@ -30,10 +30,5 @@ uint64_t mmd_engine_context_init(int64_t self_addr)
     ctx->locale1 = _create_locale(0, ".OCP");
     ctx->locale2 = _create_locale(0, ".ACP");
     ctx->locale3 = _create_locale(0, "JPN");
-    if (mmd_nvapi_init() == 0 && mmd_nvapi_initialize_mode(1) == 0) {
-        ctx->nvapi_available = mmd_nvapi_initialize_fallback() == 0;
-    } else {
-        ctx->nvapi_available = 0;
-    }
     return 0;
 }
