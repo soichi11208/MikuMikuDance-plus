@@ -63,10 +63,16 @@ HRESULT D3DXSaveSurfaceToFileW(const uint16_t *fileName, int fileFormat,
       png_image image = {}; image.version = PNG_IMAGE_VERSION;
       image.width = rw; image.height = rh;
       image.format = PNG_FORMAT_BGRA;
-      FILE *f = openOut();
-      if (f) {
-        ok = png_image_write_to_stdio(&image, f, 0, pixels.data(), 0, nullptr) != 0;
-        if (std::fclose(f) != 0) ok = false;
+      png_alloc_size_t outSize = 0;
+      if (png_image_write_to_memory(&image, nullptr, &outSize, 0, pixels.data(), 0, nullptr) && outSize > 0) {
+        std::vector<unsigned char> encoded(outSize);
+        if (png_image_write_to_memory(&image, encoded.data(), &outSize, 0, pixels.data(), 0, nullptr)) {
+          FILE *f = openOut();
+          if (f) {
+            ok = std::fwrite(encoded.data(), 1, outSize, f) == outSize;
+            if (std::fclose(f) != 0) ok = false;
+          }
+        }
       }
     } else if (fileFormat == 0  || fileFormat == 6 ) {
       FILE *f = openOut();
@@ -108,11 +114,38 @@ HRESULT D3DXSaveSurfaceToFileW(const uint16_t *fileName, int fileFormat,
             auto dst = pixels.data() + 3 * (y * rw + x);
             dst[0] = src[2]; dst[1] = src[1]; dst[2] = src[0];
           }
+        struct JpegFileDest {
+          jpeg_destination_mgr pub;
+          FILE *fp;
+          JOCTET buf[4096];
+          bool writeErr;
+        };
+        JpegFileDest dest = {};
+        dest.fp = f;
+        dest.pub.init_destination = [](j_compress_ptr c) {
+          auto *d = reinterpret_cast<JpegFileDest *>(c->dest);
+          d->pub.next_output_byte = d->buf;
+          d->pub.free_in_buffer = sizeof(d->buf);
+        };
+        dest.pub.empty_output_buffer = [](j_compress_ptr c) -> boolean {
+          auto *d = reinterpret_cast<JpegFileDest *>(c->dest);
+          if (std::fwrite(d->buf, 1, sizeof(d->buf), d->fp) != sizeof(d->buf))
+            d->writeErr = true;
+          d->pub.next_output_byte = d->buf;
+          d->pub.free_in_buffer = sizeof(d->buf);
+          return TRUE;
+        };
+        dest.pub.term_destination = [](j_compress_ptr c) {
+          auto *d = reinterpret_cast<JpegFileDest *>(c->dest);
+          size_t n = sizeof(d->buf) - d->pub.free_in_buffer;
+          if (n > 0 && std::fwrite(d->buf, 1, n, d->fp) != n)
+            d->writeErr = true;
+        };
         jpeg_compress_struct cinfo = {};
         jpeg_error_mgr jerr = {};
         cinfo.err = jpeg_std_error(&jerr);
         jpeg_create_compress(&cinfo);
-        jpeg_stdio_dest(&cinfo, f);
+        cinfo.dest = &dest.pub;
         cinfo.image_width = rw;
         cinfo.image_height = rh;
         cinfo.input_components = 3;
@@ -128,7 +161,7 @@ HRESULT D3DXSaveSurfaceToFileW(const uint16_t *fileName, int fileFormat,
                                cinfo.image_height - cinfo.next_scanline);
         jpeg_finish_compress(&cinfo);
         jpeg_destroy_compress(&cinfo);
-        ok = std::fclose(f) == 0;
+        ok = !dest.writeErr && (std::fclose(f) == 0);
       }
     }
     copy->UnlockRect();
